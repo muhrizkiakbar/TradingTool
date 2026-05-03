@@ -17,5 +17,19 @@ class TradingToolUserSeeder extends Seeder
                 'password' => Hash::make('idihmiskin123'),
             ]
         );
+        User::updateOrCreate(
+            ['email' => 'akbar@mail.com'],
+            [
+                'name' => 'Trading Admin',
+                'password' => Hash::make('idihmiskin123'),
+            ]
+        );
+        User::updateOrCreate(
+            ['email' => 'asep@mail.com'],
+            [
+                'name' => 'Trading Admin',
+                'password' => Hash::make('idihmiskin123'),
+            ]
+        );
     }
 }
