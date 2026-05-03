@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\TradingTargetRequest;
 use App\Services\TradingTargetCalculator;
+use Illuminate\Http\JsonResponse;
 use Illuminate\View\View;
 
 class TradingToolController extends Controller
@@ -22,22 +23,32 @@ class TradingToolController extends Controller
     public function calculate(
         TradingTargetRequest $request,
         TradingTargetCalculator $calculator
-    ): View {
+    ): JsonResponse {
         $validated = $request->validated();
 
         $targets = $calculator->calculate(
             $validated['mode'],
             $validated['position'],
             (float) $validated['price'],
-            isset($validated['stddev']) ? (float) $validated['stddev'] : null
+            isset($validated['stddev']) && $validated['stddev'] !== ''
+                ? (float) $validated['stddev']
+                : null
         );
 
-        return view('trading-tool.index', [
-            'targets' => $targets,
-            'mode' => $validated['mode'],
-            'position' => $validated['position'],
-            'price' => $validated['price'],
-            'stddev' => $validated['stddev'] ?? '',
+        return response()->json([
+            'success' => true,
+            'message' => 'Target berhasil dihitung.',
+            'data' => [
+                'targets' => $targets,
+                'mode' => $validated['mode'],
+                'mode_label' => $validated['mode'] === 'scalping'
+                    ? 'Scalping'
+                    : 'Intraday / Swing',
+                'position' => $validated['position'],
+                'position_label' => strtoupper($validated['position']),
+                'price' => $validated['price'],
+                'stddev' => $validated['stddev'] ?? '',
+            ],
         ]);
     }
 }

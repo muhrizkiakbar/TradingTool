@@ -40,7 +40,12 @@
                             </p>
                         </div>
 
-                        <form method="POST" action="{{ route('trading-tool.calculate') }}" class="mt-6">
+                        <form
+                            id="trading-form"
+                            method="POST"
+                            action="{{ route('trading-tool.calculate') }}"
+                            class="mt-6"
+                        >
                             @csrf
 
                             {{-- MODE --}}
@@ -68,6 +73,8 @@
                                         {{ $message }}
                                     </p>
                                 @enderror
+
+                                <p data-error-field="mode" class="mt-2 hidden text-sm font-medium text-red-600"></p>
                             </div>
 
                             {{-- POSITION --}}
@@ -78,9 +85,11 @@
 
                                 <div class="mt-2 grid grid-cols-2 gap-3">
                                     <label
+                                        id="buy-label"
                                         class="flex cursor-pointer items-center justify-center rounded-xl border px-4 py-3 text-sm font-semibold transition {{ $selectedPosition === 'buy' ? 'border-emerald-500 bg-emerald-50 text-emerald-700' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50' }}"
                                     >
                                         <input
+                                            id="position-buy"
                                             type="radio"
                                             name="position"
                                             value="buy"
@@ -91,9 +100,11 @@
                                     </label>
 
                                     <label
+                                        id="sell-label"
                                         class="flex cursor-pointer items-center justify-center rounded-xl border px-4 py-3 text-sm font-semibold transition {{ $selectedPosition === 'sell' ? 'border-red-500 bg-red-50 text-red-700' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50' }}"
                                     >
                                         <input
+                                            id="position-sell"
                                             type="radio"
                                             name="position"
                                             value="sell"
@@ -109,6 +120,8 @@
                                         {{ $message }}
                                     </p>
                                 @enderror
+
+                                <p data-error-field="position" class="mt-2 hidden text-sm font-medium text-red-600"></p>
                             </div>
 
                             {{-- PRICE --}}
@@ -136,6 +149,8 @@
                                         {{ $message }}
                                     </p>
                                 @enderror
+
+                                <p data-error-field="price" class="mt-2 hidden text-sm font-medium text-red-600"></p>
                             </div>
 
                             {{-- STDDEV --}}
@@ -163,11 +178,14 @@
                                         {{ $message }}
                                     </p>
                                 @enderror
+
+                                <p data-error-field="stddev" class="mt-2 hidden text-sm font-medium text-red-600"></p>
                             </div>
 
                             {{-- BUTTON --}}
                             <div class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
                                 <button
+                                    id="calculate-button"
                                     type="submit"
                                     class="rounded-xl bg-indigo-600 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
                                 >
@@ -201,20 +219,19 @@
                                     Tunggu Stochastic patah lalu entry.
                                 </li>
                                 <li>
-                                    Pada <b>Timeframe 15Menit</b> tunggu Stochastic patah dan RSI tidak berada di 42-62.
+                                    Pada <b>Timeframe 15 Menit</b> tunggu Stochastic patah dan RSI tidak berada di 42-62.
                                 </li>
                                 <li>
-                                    Pada <b>Timeframe 15Menit</b> pastikan <b>RSI PATAH</b>. Kemudian cek di tf 5 menit, jika Stochastic dan RSI juga patah maka entry.
+                                    Pada <b>Timeframe 15 Menit</b> pastikan <b>RSI PATAH</b>. Kemudian cek di TF 5 menit, jika Stochastic dan RSI juga patah maka entry.
                                 </li>
                             </ul>
-
                         </div>
                     </div>
                 </div>
 
                 {{-- RESULT --}}
                 <div class="lg:col-span-2">
-                    <div class="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-gray-100">
+                    <div id="result-card" class="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-gray-100">
                         <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                             <div>
                                 <h3 class="text-lg font-bold text-gray-900">
@@ -364,20 +381,356 @@
 
     <script>
         document.addEventListener('DOMContentLoaded', function () {
+            const form = document.getElementById('trading-form');
             const modeInput = document.getElementById('mode');
             const stddevWrapper = document.getElementById('stddev-wrapper');
+            const stddevInput = document.getElementById('stddev');
+            const resultCard = document.getElementById('result-card');
+            const calculateButton = document.getElementById('calculate-button');
+
+            const buyInput = document.getElementById('position-buy');
+            const sellInput = document.getElementById('position-sell');
+            const buyLabel = document.getElementById('buy-label');
+            const sellLabel = document.getElementById('sell-label');
 
             function toggleStddev() {
                 if (modeInput.value === 'scalping') {
                     stddevWrapper.classList.remove('hidden');
+                    stddevInput.removeAttribute('disabled');
                 } else {
                     stddevWrapper.classList.add('hidden');
+                    stddevInput.setAttribute('disabled', 'disabled');
+                }
+            }
+
+            function updatePositionStyle() {
+                if (buyInput.checked) {
+                    buyLabel.className = 'flex cursor-pointer items-center justify-center rounded-xl border px-4 py-3 text-sm font-semibold transition border-emerald-500 bg-emerald-50 text-emerald-700';
+                    sellLabel.className = 'flex cursor-pointer items-center justify-center rounded-xl border px-4 py-3 text-sm font-semibold transition border-gray-300 bg-white text-gray-700 hover:bg-gray-50';
+                }
+
+                if (sellInput.checked) {
+                    sellLabel.className = 'flex cursor-pointer items-center justify-center rounded-xl border px-4 py-3 text-sm font-semibold transition border-red-500 bg-red-50 text-red-700';
+                    buyLabel.className = 'flex cursor-pointer items-center justify-center rounded-xl border px-4 py-3 text-sm font-semibold transition border-gray-300 bg-white text-gray-700 hover:bg-gray-50';
+                }
+            }
+
+            function clearErrors() {
+                document.querySelectorAll('[data-error-field]').forEach(function (element) {
+                    element.textContent = '';
+                    element.classList.add('hidden');
+                });
+            }
+
+            function showErrors(errors) {
+                Object.keys(errors).forEach(function (field) {
+                    const errorElement = document.querySelector(`[data-error-field="${field}"]`);
+
+                    if (errorElement) {
+                        errorElement.textContent = errors[field][0];
+                        errorElement.classList.remove('hidden');
+                    }
+                });
+            }
+
+            function escapeHtml(value) {
+                return String(value ?? '')
+                    .replaceAll('&', '&amp;')
+                    .replaceAll('<', '&lt;')
+                    .replaceAll('>', '&gt;')
+                    .replaceAll('"', '&quot;')
+                    .replaceAll("'", '&#039;');
+            }
+
+            function getDeviationAnalysis(data) {
+                if (data.mode !== 'scalping') {
+                    return '';
+                }
+
+                const stddev = Number.parseFloat(data.stddev);
+
+                if (Number.isNaN(stddev)) {
+                    return '';
+                }
+
+                if (stddev >= 5 && stddev <= 15) {
+                    return `
+                        <div class="mt-6 rounded-2xl border border-amber-300 bg-amber-50 p-5 text-sm text-amber-800">
+                            <p class="font-bold">
+                                Analisis Deviasi
+                            </p>
+                            <p class="mt-1">
+                                Nilai STDDev berada di antara <b>5 - 15</b>. Area perhatian ada pada <b>TP2, TP4, dan TP6</b>.
+                                Target berpotensi mencapai <b>TP2</b> atau TP lanjutan, namun tetap tunggu konfirmasi Stochastic dan RSI.
+                            </p>
+                        </div>
+                    `;
+                }
+
+                if (stddev > 15) {
+                    return `
+                        <div class="mt-6 rounded-2xl border border-emerald-300 bg-emerald-50 p-5 text-sm text-emerald-800">
+                            <p class="font-bold">
+                                Analisis Deviasi
+                            </p>
+                            <p class="mt-1">
+                                Nilai STDDev lebih dari <b>15</b>. Area perhatian ada pada <b>TP2, TP4, dan TP6</b>,
+                                dengan kecenderungan kuat minimal menuju <b>TP2</b>.
+                            </p>
+                        </div>
+                    `;
+                }
+
+                return `
+                    <div class="mt-6 rounded-2xl border border-slate-200 bg-slate-50 p-5 text-sm text-slate-700">
+                        <p class="font-bold">
+                            Analisis Deviasi
+                        </p>
+                        <p class="mt-1">
+                            Nilai STDDev masih di bawah <b>5</b>. Pergerakan target cenderung lebih pendek,
+                            utamakan konfirmasi tambahan sebelum entry.
+                        </p>
+                    </div>
+                `;
+            }
+
+            function getTargetCardClass(target, data) {
+                const baseClass = 'rounded-2xl border p-5';
+                const defaultClass = `${baseClass} border-gray-100 bg-slate-50`;
+
+                if (data.mode !== 'scalping') {
+                    return defaultClass;
+                }
+
+                const stddev = Number.parseFloat(data.stddev);
+
+                if (Number.isNaN(stddev)) {
+                    return defaultClass;
+                }
+
+                const highlightedTargets = ['TP2', 'TP4', 'TP6'];
+
+                if (!highlightedTargets.includes(target.label)) {
+                    return defaultClass;
+                }
+
+                if (stddev >= 5 && stddev <= 15) {
+                    return `${baseClass} border-amber-400 bg-amber-50`;
+                }
+
+                if (stddev > 15) {
+                    return `${baseClass} border-emerald-500 bg-emerald-50`;
+                }
+
+                return defaultClass;
+            }
+
+            function renderResults(data) {
+                const isBuy = data.position === 'buy';
+                const arrow = isBuy ? '↑' : '↓';
+
+                const arrowClass = isBuy
+                    ? 'bg-emerald-100 text-emerald-700'
+                    : 'bg-red-100 text-red-700';
+
+                const deviationAnalysis = getDeviationAnalysis(data);
+
+                const targetCards = data.targets.map(function (target) {
+                    const cardClass = getTargetCardClass(target, data);
+
+                    return `
+                        <div class="${cardClass}">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm font-semibold text-gray-500">
+                                        ${escapeHtml(target.label)}
+                                    </p>
+
+                                    <p class="mt-2 text-3xl font-black text-gray-900">
+                                        ${escapeHtml(target.price)}
+                                    </p>
+                                </div>
+
+                                <div class="flex h-12 w-12 items-center justify-center rounded-2xl ${arrowClass}">
+                                    ${arrow}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                const stddevDetail = data.mode === 'scalping'
+                    ? `
+                        <div class="rounded-xl bg-white p-3 ring-1 ring-gray-100">
+                            <div class="text-gray-500">
+                                STDDev
+                            </div>
+                            <div class="mt-1 font-bold text-gray-900">
+                                ${escapeHtml(data.stddev)}
+                            </div>
+                        </div>
+                    `
+                    : '';
+
+                resultCard.innerHTML = `
+                    <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                        <div>
+                            <h3 class="text-lg font-bold text-gray-900">
+                                Hasil Target Profit
+                            </h3>
+                            <p class="mt-1 text-sm text-gray-500">
+                                Target berhasil dihitung tanpa reload halaman.
+                            </p>
+                        </div>
+
+                        <div class="rounded-2xl bg-slate-50 px-4 py-3 text-sm ring-1 ring-slate-100">
+                            <div class="text-gray-500">
+                                Ringkasan
+                            </div>
+                            <div class="mt-1 font-bold text-gray-900">
+                                ${escapeHtml(data.mode_label)} - ${escapeHtml(data.position_label)}
+                            </div>
+                        </div>
+                    </div>
+
+                    ${deviationAnalysis}
+
+                    <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        ${targetCards}
+                    </div>
+
+                    <div class="mt-6 rounded-2xl bg-gray-50 p-5 ring-1 ring-gray-100">
+                        <p class="text-sm font-semibold text-gray-700">
+                            Detail Input
+                        </p>
+
+                        <div class="mt-3 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+                            <div class="rounded-xl bg-white p-3 ring-1 ring-gray-100">
+                                <div class="text-gray-500">
+                                    Mode
+                                </div>
+                                <div class="mt-1 font-bold text-gray-900">
+                                    ${escapeHtml(data.mode_label)}
+                                </div>
+                            </div>
+
+                            <div class="rounded-xl bg-white p-3 ring-1 ring-gray-100">
+                                <div class="text-gray-500">
+                                    Posisi
+                                </div>
+                                <div class="mt-1 font-bold text-gray-900">
+                                    ${escapeHtml(data.position_label)}
+                                </div>
+                            </div>
+
+                            <div class="rounded-xl bg-white p-3 ring-1 ring-gray-100">
+                                <div class="text-gray-500">
+                                    Harga Sekarang
+                                </div>
+                                <div class="mt-1 font-bold text-gray-900">
+                                    ${escapeHtml(data.price)}
+                                </div>
+                            </div>
+
+                            ${stddevDetail}
+                        </div>
+                    </div>
+                `;
+            }
+
+            async function submitCalculation(event) {
+                event.preventDefault();
+
+                clearErrors();
+
+                calculateButton.disabled = true;
+                calculateButton.textContent = 'Menghitung...';
+                calculateButton.classList.add('opacity-70', 'cursor-not-allowed');
+
+                const formData = new FormData(form);
+
+                if (modeInput.value !== 'scalping') {
+                    formData.delete('stddev');
+                }
+
+                const csrfToken = form.querySelector('input[name="_token"]').value;
+
+                try {
+                    const response = await fetch(form.action, {
+                        method: 'POST',
+                        body: formData,
+                        credentials: 'same-origin',
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'X-CSRF-TOKEN': csrfToken,
+                        },
+                    });
+
+                    const contentType = response.headers.get('content-type') || '';
+
+                    if (!contentType.includes('application/json')) {
+                        const htmlText = await response.text();
+
+                        console.error('Server mengembalikan HTML, bukan JSON:');
+                        console.error(htmlText.substring(0, 1500));
+
+                        alert('Server mengembalikan HTML, bukan JSON. Cek console browser atau Laravel log.');
+                        return;
+                    }
+
+                    const result = await response.json();
+
+                    if (response.status === 401 || response.status === 419) {
+                        alert('Sesi login atau CSRF sudah expired. Silakan refresh halaman lalu login ulang.');
+                        return;
+                    }
+
+                    if (response.status === 422) {
+                        showErrors(result.errors || {});
+                        return;
+                    }
+
+                    if (!response.ok) {
+                        alert(result.message || 'Terjadi kesalahan saat menghitung target.');
+                        return;
+                    }
+
+                    if (!result.success) {
+                        alert(result.message || 'Gagal menghitung target.');
+                        return;
+                    }
+
+                    renderResults(result.data);
+                } catch (error) {
+                    alert('Gagal menghubungi server. Silakan coba lagi.');
+                    console.error(error);
+                } finally {
+                    calculateButton.disabled = false;
+                    calculateButton.textContent = 'Hitung Target';
+                    calculateButton.classList.remove('opacity-70', 'cursor-not-allowed');
                 }
             }
 
             toggleStddev();
+            updatePositionStyle();
 
-            modeInput.addEventListener('change', toggleStddev);
+            modeInput.addEventListener('change', function () {
+                toggleStddev();
+                clearErrors();
+            });
+
+            buyInput.addEventListener('change', function () {
+                updatePositionStyle();
+                clearErrors();
+            });
+
+            sellInput.addEventListener('change', function () {
+                updatePositionStyle();
+                clearErrors();
+            });
+
+            form.addEventListener('submit', submitCalculation);
         });
     </script>
 </x-app-layout>

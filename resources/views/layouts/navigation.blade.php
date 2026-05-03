@@ -12,6 +12,9 @@
                     <x-nav-link :href="route('trading-tool.index')" :active="request()->routeIs('trading-tool.index')">
                         Trading Tool
                     </x-nav-link>
+                    <x-nav-link :href="route('trading-journals.index')" :active="request()->routeIs('trading-journals.*')">
+                        Trading Journal
+                    </x-nav-link>
                 </div>
             </div>
 
@@ -46,6 +49,9 @@
         <div class="pt-2 pb-3 space-y-1">
             <x-responsive-nav-link :href="route('trading-tool.index')" :active="request()->routeIs('trading-tool.index')">
                 Trading Tool
+            </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('trading-journals.index')" :active="request()->routeIs('trading-journals.*')">
+                Trading Journal
             </x-responsive-nav-link>
         </div>
 
