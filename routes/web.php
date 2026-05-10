@@ -8,7 +8,7 @@ use App\Http\Controllers\TradingJournalController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
-    return redirect()->route('trading-tool.index');
+    return redirect()->route('trading-journals');
 });
 
 Route::middleware(['auth'])->group(function () {
