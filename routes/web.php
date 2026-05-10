@@ -8,13 +8,13 @@ use App\Http\Controllers\TradingJournalController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
-    return redirect()->route('trading-tool.stddev.index');
+    return view('dashboard');
 });
 
 Route::middleware(['auth'])->group(function () {
 
     Route::get('/dashboard', function () {
-        return redirect()->route('trading-journals');
+        return view('dashboard');
     })->name('dashboard');
 
 
