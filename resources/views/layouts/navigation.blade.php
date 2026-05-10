@@ -109,6 +109,32 @@
                 Trading Journal
             </x-responsive-nav-link>
 
+            <div x-data="{ mobileTradingToolOpen: false }">
+                <button @click="mobileTradingToolOpen = !mobileTradingToolOpen" class="flex w-full items-center justify-between px-4 py-2 text-base font-medium text-gray-700 hover:bg-gray-50">
+                    <span>Trading Tool</span>
+                    <svg :class="{ 'rotate-180': mobileTradingToolOpen }" class="h-4 w-4 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                    </svg>
+                </button>
+                <div x-show="mobileTradingToolOpen" x-cloak class="pl-4 space-y-1">
+                    <div class="py-1">
+                        <x-responsive-nav-link :href="route('trading-tool.stddev.index')" :active="request()->routeIs('trading-tool.stddev.*')">
+                            Stddev + Stochastic
+                        </x-responsive-nav-link>
+                    </div>
+                    <div class="py-1">
+                        <x-responsive-nav-link :href="route('trading-tool.algerian.index')" :active="request()->routeIs('trading-tool.algerian.*')">
+                            Algerian
+                        </x-responsive-nav-link>
+                    </div>
+                    <div class="py-1">
+                        <x-responsive-nav-link :href="route('trading-tool.volatility.index')" :active="request()->routeIs('trading-tool.volatility.*')">
+                            Volatility
+                        </x-responsive-nav-link>
+                    </div>
+                </div>
+            </div>
+
             {{-- Mobile Dropdown Cheatsheet --}}
             <div x-data="{ mobileCheatsheetOpen: false }">
                 <button @click="mobileCheatsheetOpen = !mobileCheatsheetOpen" class="flex w-full items-center justify-between px-4 py-2 text-base font-medium text-gray-700 hover:bg-gray-50">
