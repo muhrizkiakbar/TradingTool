@@ -2,7 +2,7 @@
     <x-slot name="header">
         <div>
             <h2 class="text-xl font-bold leading-tight text-gray-800">
-                Trading Target Tool
+                StdDev + Stochastic
             </h2>
             <p class="mt-1 text-sm text-gray-500">
                 Kalkulator target profit untuk Scalping, Intraday, dan Swing.
@@ -43,7 +43,7 @@
                         <form
                             id="trading-form"
                             method="POST"
-                            action="{{ route('trading-tool.calculate') }}"
+                            action="{{ route('trading-tool.stddev.calculate') }}"
                             class="mt-6"
                         >
                             @csrf
@@ -193,7 +193,7 @@
                                 </button>
 
                                 <a
-                                    href="{{ route('trading-tool.index') }}"
+                                    href="{{ route('trading-tool.stddev.index') }}"
                                     class="rounded-xl border border-gray-300 bg-white px-5 py-3 text-center text-sm font-bold text-gray-700 shadow-sm transition hover:bg-gray-50"
                                 >
                                     Reset

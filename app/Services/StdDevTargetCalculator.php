@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-class TradingTargetCalculator
+class StdDevTargetCalculator
 {
     public function calculate(string $mode, string $position, float $price, ?float $stddev = null): array
     {

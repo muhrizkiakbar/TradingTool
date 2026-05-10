@@ -1,6 +1,9 @@
 <?php
 
-use App\Http\Controllers\TradingToolController;
+use App\Http\Controllers\CheatSheetController;
+use App\Http\Controllers\TradingTool\StdDevController;
+use App\Http\Controllers\TradingTool\AlgerianController;
+use App\Http\Controllers\TradingTool\VolatilityController;
 use App\Http\Controllers\TradingJournalController;
 use Illuminate\Support\Facades\Route;
 
@@ -11,14 +14,22 @@ Route::get('/', function () {
 Route::middleware(['auth'])->group(function () {
 
     Route::get('/dashboard', function () {
-        return redirect()->route('trading-tool.index');
+        return redirect()->route('trading-journals');
     })->name('dashboard');
 
-    Route::get('/trading-tool', [TradingToolController::class, 'index'])
-        ->name('trading-tool.index');
 
-    Route::post('/trading-tool/calculate', [TradingToolController::class, 'calculate'])
-        ->name('trading-tool.calculate');
+    Route::get('/trading-tool/stddev', [StdDevController::class, 'stddev'])
+        ->name('trading-tool.stddev.index');
+
+    Route::post('/trading-tool/stddev_calculate', [StdDevController::class, 'stddev_calculate'])
+        ->name('trading-tool.stddev.calculate');
+
+
+    Route::get('/trading-tool/algerian', [AlgerianController::class, 'index'])->name('trading-tool.algerian.index');
+    Route::post('/trading-tool/algerian/calculate', [AlgerianController::class, 'calculate'])->name('trading-tool.algerian.calculate');
+
+    Route::get('/trading-tool/volatility', [VolatilityController::class, 'index'])->name('trading-tool.volatility.index');
+    Route::post('/trading-tool/volatility/calculate', [VolatilityController::class, 'calculate'])->name('trading-tool.volatility.calculate');
 
 
     Route::get('/trading-journals', [TradingJournalController::class, 'index'])
@@ -29,6 +40,11 @@ Route::middleware(['auth'])->group(function () {
 
     Route::delete('/trading-journals/{tradingJournal}', [TradingJournalController::class, 'destroy'])
         ->name('trading-journals.destroy');
+
+    Route::get('/cheatsheet/rsi', [CheatSheetController::class, 'rsi_stoch'])->name('cheatsheet.rsi.index');
+    Route::get('/cheatsheet/algerian', [CheatSheetController::class, 'algerian'])->name('cheatsheet.algerian.index');
+    Route::get('/cheatsheet/volatility', [CheatSheetController::class, 'volatility'])->name('cheatsheet.volatility.index');
+
 });
 
 require __DIR__ . '/auth.php';

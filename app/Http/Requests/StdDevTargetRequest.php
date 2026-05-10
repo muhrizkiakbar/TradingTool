@@ -4,7 +4,7 @@ namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 
-class TradingTargetRequest extends FormRequest
+class StdDevTargetRequest extends FormRequest
 {
     public function authorize(): bool
     {

@@ -1,17 +1,18 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\TradingTool;
 
-use App\Http\Requests\TradingTargetRequest;
-use App\Services\TradingTargetCalculator;
+use App\Http\Requests\StdDevTargetRequest;
+use App\Services\StdDevTargetCalculator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\View\View;
+use App\Http\Controllers\Controller;
 
-class TradingToolController extends Controller
+class StdDevController extends Controller
 {
-    public function index(): View
+    public function stddev(): View
     {
-        return view('trading-tool.index', [
+        return view('trading-tool.stddev.index', [
             'targets' => [],
             'mode' => 'scalping',
             'position' => 'buy',
@@ -20,9 +21,9 @@ class TradingToolController extends Controller
         ]);
     }
 
-    public function calculate(
-        TradingTargetRequest $request,
-        TradingTargetCalculator $calculator
+    public function stddev_calculate(
+        StdDevTargetRequest $request,
+        StdDevTargetCalculator $calculator
     ): JsonResponse {
         $validated = $request->validated();
 
