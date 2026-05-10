@@ -14,7 +14,7 @@ Route::get('/', function () {
 Route::middleware(['auth'])->group(function () {
 
     Route::get('/dashboard', function () {
-        return redirect()->route('trading-journals');
+        return redirect()->route('trading-journals.index');
     })->name('dashboard');
 
 
