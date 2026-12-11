@@ -1,9 +1,9 @@
 <x-app-layout>
     <x-slot name="header">
         <div>
-            <h2 class="text-xl font-bold leading-tight text-gray-800">
-                📊 Algerian Trading Tool
-            </h2>
+            <h1 class="text-xl font-bold leading-tight text-gray-800">
+                Algerian
+            </h1>
             <p class="mt-1 text-sm text-gray-500">
                 Kalkulator target profit berdasarkan Teknik Algerian (DeMarker) | Scalping & Intraday
             </p>
@@ -24,20 +24,16 @@
         $positionLabel = strtoupper($selectedPosition);
     @endphp
 
-    <div class="min-h-screen bg-slate-50 py-10">
-        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+    <div class="workspace-page calculator-page">
+        <div class="workspace-container">
+            <div class="calculator-layout">
 
                 {{-- FORM --}}
                 <div class="lg:col-span-1">
-                    <div class="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-gray-100">
-                        <div>
-                            <h3 class="text-lg font-bold text-gray-900">
-                                Input Perhitungan Algerian
-                            </h3>
-                            <p class="mt-1 text-sm text-gray-500">
-                                Masukkan mode trading, posisi, harga sekarang, dan zona DeMarker saat ini.
-                            </p>
+                    <div class="workspace-panel">
+                        <div class="calculator-form-heading">
+                            <span class="section-icon"><x-icon name="target" /></span>
+                            <div><h2 class="workspace-panel-title">Parameter Algerian</h2><p class="workspace-panel-subtitle">Pilih posisi dan zona DeMarker saat ini.</p></div>
                         </div>
 
                         <form id="algerian-form" method="POST" action="{{ route('trading-tool.algerian.calculate') }}" class="mt-6">
@@ -49,28 +45,28 @@
                                     Mode Trading
                                 </label>
                                 <select id="mode" name="mode" class="mt-2 w-full rounded-xl border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
-                                    <option value="">Pilih Mode</option>
-                                    <option value="scalping" @selected($selectedMode === 'scalping')>⚡ Scalping (TF 5 Menit)</option>
-                                    <option value="intraday_swing" @selected($selectedMode === 'intraday_swing')>📅 Intraday / Swing (TF 15M/1H)</option>
+                                    <option value="">Pilih mode</option>
+                                    <option value="scalping" @selected($selectedMode === 'scalping')>Scalping (TF 5 menit)</option>
+                                    <option value="intraday_swing" @selected($selectedMode === 'intraday_swing')>Intraday / Swing (TF 15M/1H)</option>
                                 </select>
                                 <p data-error-field="mode" class="mt-2 hidden text-sm font-medium text-red-600"></p>
                             </div>
 
                             {{-- POSITION --}}
-                            <div class="mt-5">
-                                <label class="block text-sm font-semibold text-gray-700">Posisi</label>
+                            <fieldset class="mt-5">
+                                <legend class="block text-sm font-semibold text-gray-700">Posisi</legend>
                                 <div class="mt-2 grid grid-cols-2 gap-3">
                                     <label id="buy-label" class="flex cursor-pointer items-center justify-center rounded-xl border px-4 py-3 text-sm font-semibold transition {{ $selectedPosition === 'buy' ? 'border-emerald-500 bg-emerald-50 text-emerald-700' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50' }}">
                                         <input id="position-buy" type="radio" name="position" value="buy" class="mr-2 text-emerald-600 focus:ring-emerald-500" @checked($selectedPosition === 'buy')>
-                                        🟢 Buy (Long)
+                                        Buy (Long)
                                     </label>
                                     <label id="sell-label" class="flex cursor-pointer items-center justify-center rounded-xl border px-4 py-3 text-sm font-semibold transition {{ $selectedPosition === 'sell' ? 'border-red-500 bg-red-50 text-red-700' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50' }}">
                                         <input id="position-sell" type="radio" name="position" value="sell" class="mr-2 text-red-600 focus:ring-red-500" @checked($selectedPosition === 'sell')>
-                                        🔻 Sell (Short)
+                                        Sell (Short)
                                     </label>
                                 </div>
                                 <p data-error-field="position" class="mt-2 hidden text-sm font-medium text-red-600"></p>
-                            </div>
+                            </fieldset>
 
                             {{-- PRICE --}}
                             <div class="mt-5">
@@ -84,22 +80,22 @@
                             <div class="mt-5">
                                 <label for="current_zone" class="block text-sm font-semibold text-gray-700">Zona DeMarker Saat Ini</label>
                                 <select id="current_zone" name="current_zone" class="mt-2 w-full rounded-xl border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
-                                    <option value="">Pilih Zona</option>
-                                    <optgroup label="🔴 ZONE BEARISH / SELL">
-                                        <option value="0.94-1.00" @selected($currentZoneValue === '0.94-1.00')>0.94 - 1.00 (MAX OVERBOUGHT)</option>
-                                        <option value="0.83-0.88" @selected($currentZoneValue === '0.83-0.88')>0.83 - 0.88 (OVERBOUGHT)</option>
-                                        <option value="0.75-0.77" @selected($currentZoneValue === '0.75-0.77')>0.75 - 0.77 (SIDEWAYS BEARISH)</option>
-                                        <option value="0.70-0.73" @selected($currentZoneValue === '0.70-0.73')>0.70 - 0.73 (OVERBOUGHT WARNING)</option>
+                                    <option value="">Pilih zona</option>
+                                    <optgroup label="Zona bearish / SELL">
+                                        <option value="0.94-1.00" @selected($currentZoneValue === '0.94-1.00')>0.94 - 1.00 (Max overbought)</option>
+                                        <option value="0.83-0.88" @selected($currentZoneValue === '0.83-0.88')>0.83 - 0.88 (Overbought)</option>
+                                        <option value="0.75-0.77" @selected($currentZoneValue === '0.75-0.77')>0.75 - 0.77 (Sideways bearish)</option>
+                                        <option value="0.70-0.73" @selected($currentZoneValue === '0.70-0.73')>0.70 - 0.73 (Overbought warning)</option>
                                     </optgroup>
-                                    <optgroup label="⚠️ ZONE TRAP / PERHATIAN">
-                                        <option value="0.57-0.68" @selected($currentZoneValue === '0.57-0.68')>0.57 - 0.68 (TRAP BULLISH)</option>
-                                        <option value="0.50" @selected($currentZoneValue === '0.50')>0.50 (NETRAL)</option>
-                                        <option value="0.30-0.43" @selected($currentZoneValue === '0.30-0.43')>0.30 - 0.43 (TRAP BEARISH)</option>
+                                    <optgroup label="Zona trap / Perhatian">
+                                        <option value="0.57-0.68" @selected($currentZoneValue === '0.57-0.68')>0.57 - 0.68 (Trap bullish)</option>
+                                        <option value="0.50" @selected($currentZoneValue === '0.50')>0.50 (Netral)</option>
+                                        <option value="0.30-0.43" @selected($currentZoneValue === '0.30-0.43')>0.30 - 0.43 (Trap bearish)</option>
                                     </optgroup>
-                                    <optgroup label="🟢 ZONE BULLISH / BUY">
-                                        <option value="0.23-0.27" @selected($currentZoneValue === '0.23-0.27')>0.23 - 0.27 (SIDEWAYS BULLISH)</option>
-                                        <option value="0.13-0.17" @selected($currentZoneValue === '0.13-0.17')>0.13 - 0.17 (TREND CHANGE BULLISH)</option>
-                                        <option value="0.00-0.07" @selected($currentZoneValue === '0.00-0.07')>0.00 - 0.07 (OVERSOLD EXTREME)</option>
+                                    <optgroup label="Zona bullish / BUY">
+                                        <option value="0.23-0.27" @selected($currentZoneValue === '0.23-0.27')>0.23 - 0.27 (Sideways bullish)</option>
+                                        <option value="0.13-0.17" @selected($currentZoneValue === '0.13-0.17')>0.13 - 0.17 (Trend change bullish)</option>
+                                        <option value="0.00-0.07" @selected($currentZoneValue === '0.00-0.07')>0.00 - 0.07 (Oversold extreme)</option>
                                     </optgroup>
                                 </select>
                                 <p class="mt-1 text-xs text-gray-500">Pilih zona di mana DeMarker berada saat ini.</p>
@@ -107,12 +103,12 @@
                             </div>
 
                             {{-- BUTTON --}}
-                            <div class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                <button id="calculate-button" type="submit" class="rounded-xl bg-indigo-600 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-indigo-700">
-                                    🎯 Hitung Target Algerian
+                            <div class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-1">
+                                <button id="calculate-button" type="submit" class="ui-button ui-button--primary">
+                                    Hitung Target Algerian
                                 </button>
-                                <a href="{{ route('trading-tool.algerian.index') }}" class="rounded-xl border border-gray-300 bg-white px-5 py-3 text-center text-sm font-bold text-gray-700 shadow-sm transition hover:bg-gray-50">
-                                    🔄 Reset
+                                <a href="{{ route('trading-tool.algerian.index') }}" class="ui-button ui-button--secondary">
+                                    Reset
                                 </a>
                             </div>
                         </form>
@@ -130,8 +126,8 @@
                 </div>
 
                 {{-- RESULT --}}
-                <div class="lg:col-span-2">
-                    <div id="result-card" class="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-gray-100">
+                <div class="calculator-results">
+                    <div id="result-card" class="workspace-panel">
                         <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                             <div>
                                 <h3 class="text-lg font-bold text-gray-900">
@@ -172,7 +168,7 @@
                                 @endif
 
                                 {{-- TARGET CARDS --}}
-                                <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                                <div class="calculator-target-grid">
                                     @foreach ($targets as $target)
                                         <div class="rounded-2xl border border-gray-100 bg-gradient-to-br from-slate-50 to-white p-3 text-center transition hover:shadow-md">
                                             <p class="text-xs font-semibold text-gray-500">{{ $target['label'] }}</p>
@@ -235,19 +231,17 @@
                                 </div>
                             </div>
                         @else
-                            <div class="mt-6 flex min-h-[400px] items-center justify-center rounded-3xl border-2 border-dashed border-gray-200 bg-slate-50 p-8 text-center">
-                                <div>
-                                    <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl bg-white text-2xl shadow-sm">📈</div>
-                                    <h4 class="mt-4 text-lg font-bold text-gray-900">Belum ada hasil</h4>
-                                    <p class="mt-2 max-w-md text-sm text-gray-500">Pilih mode, posisi, harga sekarang, zona DeMarker, lalu klik Hitung Target Algerian.</p>
-                                </div>
+                            <div class="empty-state mt-6">
+                                <span class="empty-state-icon"><x-icon name="target" class="h-6 w-6" /></span>
+                                <h3>Target belum dihitung</h3>
+                                <p>Pilih mode, posisi, dan zona DeMarker. Setelah harga diisi, klik Hitung Target Algerian.</p>
                             </div>
                         @endif
                     </div>
 
                     {{-- FORMULA INFO --}}
                     <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
-                        <div class="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-gray-100">
+                        <div class="workspace-panel">
                             <h4 class="font-bold text-gray-900">🎯 Target Pips Algerian (Scalping)</h4>
                             <div class="mt-4 space-y-2 text-sm text-gray-600">
                                 <p>Buy: TP = Harga + (30, 70, 130, 170, 230, 270, 300 pips)</p>
@@ -256,7 +250,7 @@
                             </div>
                         </div>
 
-                        <div class="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-gray-100">
+                        <div class="workspace-panel">
                             <h4 class="font-bold text-gray-900">📅 Target Pips Algerian (Intraday/Swing)</h4>
                             <div class="mt-4 space-y-2 text-sm text-gray-600">
                                 <p>Target sama dengan scalping (30-300 pips) tetapi bisa lebih</p>
@@ -269,7 +263,7 @@
                     {{-- CATATAN PENTING --}}
                     <div class="mt-6 rounded-3xl bg-amber-50 p-6 shadow-sm ring-1 ring-amber-200">
                         <div class="flex items-start gap-3">
-                            <span class="text-2xl">📝</span>
+                            <x-icon name="info" class="h-6 w-6 shrink-0 text-amber-800" />
                             <div>
                                 <h3 class="font-bold text-amber-800">Catatan Penting Teknik Algerian</h3>
                                 <ul class="mt-2 list-inside list-disc space-y-1 text-sm text-amber-700">
@@ -388,7 +382,7 @@
                             </div>
                         </div>
 
-                        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                        <div class="calculator-target-grid">
                             ${targetCards}
                         </div>
 
@@ -475,7 +469,7 @@
                     console.error(error);
                 } finally {
                     calculateButton.disabled = false;
-                    calculateButton.textContent = '🎯 Hitung Target Algerian';
+                    calculateButton.textContent = 'Hitung Target Algerian';
                     calculateButton.classList.remove('opacity-70', 'cursor-not-allowed');
                 }
             }

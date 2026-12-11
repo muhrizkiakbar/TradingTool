@@ -1,31 +1,15 @@
 <x-guest-layout>
-    <div class="mb-4 text-sm text-gray-600">
-        {{ __('Thanks for signing up! Before getting started, could you verify your email address by clicking on the link we just emailed to you? If you didn\'t receive the email, we will gladly send you another.') }}
-    </div>
-
+    <x-auth-heading title="Periksa email Anda." description="Buka email yang kami kirim, lalu klik tautan verifikasi untuk melanjutkan." />
     @if (session('status') == 'verification-link-sent')
-        <div class="mb-4 font-medium text-sm text-green-600">
-            {{ __('A new verification link has been sent to the email address you provided during registration.') }}
-        </div>
+        <p role="status" class="form-status mb-5">Tautan verifikasi baru sudah dikirim. Periksa kotak masuk atau folder spam Anda.</p>
     @endif
-
-    <div class="mt-4 flex items-center justify-between">
-        <form method="POST" action="{{ route('verification.send') }}">
-            @csrf
-
-            <div>
-                <x-primary-button>
-                    {{ __('Resend Verification Email') }}
-                </x-primary-button>
-            </div>
-        </form>
-
-        <form method="POST" action="{{ route('logout') }}">
-            @csrf
-
-            <button type="submit" class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
-                {{ __('Log Out') }}
-            </button>
-        </form>
-    </div>
+    <div class="mb-6 flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-relaxed text-slate-600"><x-icon name="info" class="mt-0.5 h-5 w-5 shrink-0 text-teal-700" /><p>Belum menerima emailnya? Anda bisa meminta tautan baru lewat tombol di bawah.</p></div>
+    <form method="POST" action="{{ route('verification.send') }}">
+        @csrf
+        <x-primary-button class="w-full">Kirim ulang email verifikasi</x-primary-button>
+    </form>
+    <form method="POST" action="{{ route('logout') }}" class="mt-4 text-center">
+        @csrf
+        <button type="submit" class="auth-link min-h-11 px-3">Keluar dari akun</button>
+    </form>
 </x-guest-layout>

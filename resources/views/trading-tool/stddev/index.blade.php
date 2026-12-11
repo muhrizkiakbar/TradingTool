@@ -1,9 +1,9 @@
 <x-app-layout>
     <x-slot name="header">
         <div>
-            <h2 class="text-xl font-bold leading-tight text-gray-800">
+            <h1 class="text-xl font-bold leading-tight text-gray-800">
                 StdDev + Stochastic
-            </h2>
+            </h1>
             <p class="mt-1 text-sm text-gray-500">
                 Kalkulator target profit untuk Scalping, Intraday, dan Swing.
             </p>
@@ -24,20 +24,16 @@
         $positionLabel = strtoupper($selectedPosition);
     @endphp
 
-    <div class="min-h-screen bg-slate-50 py-10">
-        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+    <div class="workspace-page calculator-page">
+        <div class="workspace-container">
+            <div class="calculator-layout">
 
                 {{-- FORM --}}
                 <div class="lg:col-span-1">
-                    <div class="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-gray-100">
-                        <div>
-                            <h3 class="text-lg font-bold text-gray-900">
-                                Input Perhitungan
-                            </h3>
-                            <p class="mt-1 text-sm text-gray-500">
-                                Masukkan mode, posisi, harga sekarang, dan STDDev jika menggunakan mode Scalping.
-                            </p>
+                    <div class="workspace-panel">
+                        <div class="calculator-form-heading">
+                            <span class="section-icon"><x-icon name="sigma" /></span>
+                            <div><h2 class="workspace-panel-title">Parameter perhitungan</h2><p class="workspace-panel-subtitle">Pilih mode dan posisi, lalu masukkan harga.</p></div>
                         </div>
 
                         <form
@@ -183,18 +179,18 @@
                             </div>
 
                             {{-- BUTTON --}}
-                            <div class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <div class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-1">
                                 <button
                                     id="calculate-button"
                                     type="submit"
-                                    class="rounded-xl bg-indigo-600 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+                                    class="ui-button ui-button--primary"
                                 >
                                     Hitung Target
                                 </button>
 
                                 <a
                                     href="{{ route('trading-tool.stddev.index') }}"
-                                    class="rounded-xl border border-gray-300 bg-white px-5 py-3 text-center text-sm font-bold text-gray-700 shadow-sm transition hover:bg-gray-50"
+                                    class="ui-button ui-button--secondary"
                                 >
                                     Reset
                                 </a>
@@ -208,7 +204,7 @@
                             </p>
 
                             <p class="mt-1">
-                                Untuk harga diambil dari harga terbaru berdasarkan stochastic yang bergabungan.
+                                Gunakan harga terbaru saat garis Stochastic bergabung.
                             </p>
 
                             <ul class="mt-2 list-disc space-y-1 pl-5">
@@ -230,8 +226,8 @@
                 </div>
 
                 {{-- RESULT --}}
-                <div class="lg:col-span-2">
-                    <div id="result-card" class="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-gray-100">
+                <div class="calculator-results">
+                    <div id="result-card" class="workspace-panel">
                         <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                             <div>
                                 <h3 class="text-lg font-bold text-gray-900">
@@ -323,30 +319,20 @@
                                 </div>
                             </div>
                         @else
-                            <div class="mt-6 flex min-h-[320px] items-center justify-center rounded-3xl border-2 border-dashed border-gray-200 bg-slate-50 p-8 text-center">
-                                <div>
-                                    <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl bg-white text-2xl shadow-sm">
-                                        📈
-                                    </div>
-
-                                    <h4 class="mt-4 text-lg font-bold text-gray-900">
-                                        Belum ada hasil
-                                    </h4>
-
-                                    <p class="mt-2 max-w-md text-sm text-gray-500">
-                                        Pilih mode, posisi Buy/Sell, masukkan harga sekarang, lalu klik Hitung Target.
-                                    </p>
-                                </div>
+                            <div class="empty-state mt-6">
+                                <span class="empty-state-icon"><x-icon name="calculator" class="h-6 w-6" /></span>
+                                <h3>Target belum dihitung</h3>
+                                <p>Isi parameter di form, lalu klik Hitung Target. Harga target akan muncul di sini.</p>
                             </div>
                         @endif
                     </div>
 
                     {{-- FORMULA INFO --}}
                     <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
-                        <div class="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-gray-100">
-                            <h4 class="font-bold text-gray-900">
-                                Formula Scalping
-                            </h4>
+                        <div class="workspace-panel">
+                            <h2 class="font-bold text-gray-900">
+                                Rumus scalping
+                            </h2>
 
                             <div class="mt-4 space-y-2 text-sm text-gray-600">
                                 <p>
@@ -358,10 +344,10 @@
                             </div>
                         </div>
 
-                        <div class="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-gray-100">
-                            <h4 class="font-bold text-gray-900">
-                                Formula Intraday / Swing
-                            </h4>
+                        <div class="workspace-panel">
+                            <h2 class="font-bold text-gray-900">
+                                Rumus intraday / swing
+                            </h2>
 
                             <div class="mt-4 space-y-2 text-sm text-gray-600">
                                 <p>
@@ -579,7 +565,7 @@
                                 Hasil Target Profit
                             </h3>
                             <p class="mt-1 text-sm text-gray-500">
-                                Target berhasil dihitung tanpa reload halaman.
+                                Target dihitung dari harga dan parameter yang Anda masukkan.
                             </p>
                         </div>
 

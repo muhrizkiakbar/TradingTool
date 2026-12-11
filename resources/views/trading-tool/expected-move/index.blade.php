@@ -6,29 +6,29 @@
         </div>
     </x-slot>
 
-    <div x-data="expectedMove" class="min-h-screen bg-slate-50 py-8 sm:py-10">
-        <div class="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
+    <div x-data="expectedMove" class="workspace-page">
+        <div class="workspace-container space-y-6">
             <noscript>
                 <p class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Aktifkan JavaScript untuk menghitung Expected Move dan menyalin level harga.</p>
             </noscript>
 
-            <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+            <div class="calculator-status-bar">
                 <div>
-                    <p class="text-xs font-bold uppercase tracking-wider text-indigo-700">Kalkulator volatilitas · Basis 365 hari</p>
-                    <p class="mt-1 text-sm text-gray-600">Ubah parameter untuk memperbarui hasil secara langsung. Data contoh bukan harga live.</p>
+                    <p class="text-xs font-bold uppercase tracking-wider text-indigo-700">Basis 365 hari</p>
+                    <p class="mt-1 text-sm text-gray-600">Hasil berubah saat Anda mengisi parameter. Angka contoh bukan harga live.</p>
                 </div>
                 <div class="flex shrink-0 flex-wrap items-center gap-3">
                     <div class="rounded-xl border border-gray-200 bg-white px-4 py-2">
                         <p class="text-xs text-gray-500">Jam UTC · perangkat Anda</p>
                         <p x-text="utcClock" class="font-mono text-sm font-bold text-gray-800">--:--:-- UTC</p>
                     </div>
-                    <button type="button" @click="resetSample(); notify('Contoh data dimuat: Anchor 3785.665, GVZ 30.59%.')" class="rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">Muat Contoh Data</button>
+                    <button type="button" @click="resetSample(); notify('Contoh data dimuat: Anchor 3785.665, GVZ 30.59%.')" class="ui-button ui-button--secondary">Muat contoh data</button>
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-                <div class="min-w-0 space-y-6 lg:col-span-5">
-                    <section aria-labelledby="parameters-heading" class="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-gray-100 sm:p-6">
+            <div class="calculator-layout expected-move-layout">
+                <div class="min-w-0 space-y-6">
+                    <section aria-labelledby="parameters-heading" class="workspace-panel">
                         <h2 id="parameters-heading" class="text-lg font-bold text-gray-900">Parameter Pasar</h2>
                         <p class="mt-1 text-sm text-gray-500">Masukkan harga anchor dan IV tahunan dari GVZ.</p>
 
@@ -75,14 +75,14 @@
                         </form>
                     </section>
 
-                    <section aria-labelledby="summary-heading" class="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-gray-100 sm:p-6">
+                    <section aria-labelledby="summary-heading" class="workspace-panel">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <h2 id="summary-heading" class="text-lg font-bold text-gray-900">Ringkasan Volatilitas</h2>
                             <span x-text="regime.label" :class="{ 'bg-sky-50 text-sky-700': regime.key === 'low', 'bg-emerald-50 text-emerald-700': regime.key === 'normal', 'bg-rose-50 text-rose-700': regime.key === 'high', 'bg-gray-100 text-gray-600': regime.key === 'invalid' }" class="rounded-lg px-2 py-1 text-xs font-semibold"></span>
                         </div>
                         <p x-text="result ? '√(' + days + '/365) = ' + result.timeFactor.toFixed(5) : 'Lengkapi parameter yang valid.'" class="mt-2 font-mono text-xs text-gray-500"></p>
 
-                        <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2" aria-live="polite" aria-atomic="true">
+                        <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-1" aria-live="polite" aria-atomic="true">
                             <div class="min-w-0 rounded-2xl border border-indigo-100 bg-indigo-50 p-4">
                                 <h3 class="text-xs font-semibold text-indigo-700">Expected Move (1σ)</h3>
                                 <p id="em-result-move" x-text="result ? '±$' + formatPrice(result.expectedMove) : '—'" class="mt-2 break-words font-mono text-2xl font-bold text-gray-900">—</p>
@@ -107,14 +107,14 @@
                         <p x-cloak x-show="result && result.lower2 < 0" class="mt-4 text-xs leading-relaxed text-amber-800">Model linear menghasilkan level negatif pada parameter ini. Level tersebut tidak dapat digunakan sebagai harga XAU/USD.</p>
                         <p class="mt-3 text-xs leading-relaxed text-gray-500">*Konvensi contoh: 1 pip = $0,10. Definisi pip dapat berbeda antar broker.</p>
 
-                        <div class="mt-5 flex flex-col gap-2 sm:flex-row lg:flex-col xl:flex-row">
-                            <button type="button" @click="copyAll()" :disabled="!result" class="rounded-xl bg-indigo-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">Salin Semua Level (Teks)</button>
-                            <button type="button" @click="copyAll('csv')" :disabled="!result" class="rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:cursor-not-allowed disabled:opacity-50">Salin Daftar Angka</button>
+                        <div class="mt-5 flex flex-wrap gap-2">
+                            <button type="button" @click="copyAll()" :disabled="!result" class="ui-button ui-button--primary">Salin semua level (teks)</button>
+                            <button type="button" @click="copyAll('csv')" :disabled="!result" class="ui-button ui-button--secondary">Salin daftar angka</button>
                         </div>
                         <p class="mt-2 text-xs text-gray-500">Yang disalin hanya level yang sedang ditampilkan, tanpa pemisah ribuan.</p>
                     </section>
 
-                    <section aria-labelledby="formula-heading" class="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-gray-100 sm:p-6">
+                    <section aria-labelledby="formula-heading" class="workspace-panel">
                         <h2 id="formula-heading" class="text-base font-bold text-gray-900">Rumus & Asumsi Model</h2>
                         <p class="mt-3 rounded-xl bg-slate-50 p-3 font-mono text-sm leading-relaxed text-indigo-800">EM = S × (IV / 100) × √(T / 365)</p>
                         <p class="mt-3 text-xs leading-relaxed text-gray-600">Harga level = S + (Grid % / 100) × EM. Interval 12,5% = EM × 0,125. Perhitungan memakai presisi penuh; pembulatan hanya untuk tampilan dan salinan.</p>
@@ -122,12 +122,12 @@
                     </section>
                 </div>
 
-                <section aria-labelledby="grid-heading" class="min-w-0 overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-gray-100 lg:col-span-7">
+                <section aria-labelledby="grid-heading" class="workspace-panel-flush">
                     <div class="space-y-4 border-b border-gray-100 p-5 sm:p-6">
                         <div class="flex flex-wrap items-start justify-between gap-3">
                             <div>
                                 <h2 id="grid-heading" class="text-lg font-bold text-gray-900">Peta Grid Key Level</h2>
-                                <p class="mt-1 text-xs leading-relaxed text-gray-500">Interval 12,5%. Klik baris atau tombol Salin untuk menyalin harga.</p>
+                                <p id="em-grid-help" class="mt-1 text-xs leading-relaxed text-gray-500">Interval 12,5%. Klik baris atau Salin untuk menyalin harga. Geser tabel untuk melihat semua kolom.</p>
                             </div>
                             <span x-text="levels.length + ' level'" class="rounded-lg bg-slate-100 px-2 py-1 text-xs font-semibold text-gray-600"></span>
                         </div>
@@ -137,7 +137,7 @@
                         </label>
                     </div>
 
-                    <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Tabel grid level Expected Move">
+                    <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Tabel grid level Expected Move" aria-describedby="em-grid-help">
                         <table class="w-full border-collapse text-left text-sm">
                             <caption class="sr-only">Level harga XAU/USD dari persentase Expected Move, diurutkan dari atas ke bawah.</caption>
                             <thead class="border-b border-gray-200 bg-slate-50 text-xs text-gray-600">
@@ -145,7 +145,7 @@
                                     <th scope="col" class="whitespace-nowrap px-4 py-3 font-semibold">Grid %</th>
                                     <th scope="col" class="px-3 py-3 font-semibold">Deviasi</th>
                                     <th scope="col" class="whitespace-nowrap px-4 py-3 font-semibold">Harga Level</th>
-                                    <th scope="col" class="hidden px-4 py-3 font-semibold xl:table-cell">Zona / Referensi</th>
+                                    <th scope="col" class="px-4 py-3 font-semibold">Fungsi / Zona Reaksi</th>
                                     <th scope="col" class="px-4 py-3 text-right font-semibold">Aksi</th>
                                 </tr>
                             </thead>
@@ -155,7 +155,7 @@
                                         <th scope="row" x-text="level.label" :class="{ 'text-amber-800': level.tier === 'anchor', 'text-indigo-700': level.tier === 'major', 'text-sky-700': level.tier === 'reaction', 'text-rose-700': level.tier === 'extreme', 'text-gray-600': level.tier === 'minor' }" class="whitespace-nowrap px-4 py-3 font-mono text-xs font-bold"></th>
                                         <td x-text="level.sigma" class="whitespace-nowrap px-3 py-3 font-mono text-xs text-gray-600"></td>
                                         <td x-text="'$' + formatPrice(level.price)" class="whitespace-nowrap px-4 py-3 font-mono font-bold text-gray-900"></td>
-                                        <td x-text="level.description" class="hidden px-4 py-3 text-xs leading-relaxed text-gray-600 xl:table-cell"></td>
+                                        <td x-text="level.description" class="min-w-[14rem] px-4 py-3 text-xs leading-relaxed text-gray-600"></td>
                                         <td class="px-4 py-2 text-right"><button type="button" @click.stop="copyText(level.rawPrice, 'Harga ' + level.label)" :aria-label="'Salin harga level ' + level.label" class="rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-700 hover:border-indigo-300 hover:text-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">Salin</button></td>
                                     </tr>
                                 </template>

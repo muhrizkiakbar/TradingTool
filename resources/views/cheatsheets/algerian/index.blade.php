@@ -1,24 +1,29 @@
 <x-app-layout>
     <x-slot name="header">
         <div>
-            <h2 class="text-xl font-bold leading-tight text-gray-800">
-                📋 Cheatsheet Teknik Algerian
-            </h2>
+            <h1 class="text-xl font-bold leading-tight text-gray-800">
+                Teknik Algerian
+            </h1>
             <p class="mt-1 text-sm text-gray-500">
                 DeMarker + FRACTAL + MA20/MA200 | Scalping & Intraday | Momentum Pembalikan Arah
             </p>
         </div>
     </x-slot>
 
-    <div class="min-h-screen bg-slate-50 py-10">
-        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <div class="workspace-page cheatsheet-page">
+        <div class="workspace-container">
 
+            <nav class="section-navigation" aria-label="Bagian cheatsheet Algerian">
+                <span class="section-navigation-label">Bagian:</span>
+                <a href="#algerian-levels">Zona DeMarker</a><a href="#algerian-targets">Target pips</a><a href="#algerian-scenarios">Skenario</a><a href="#algerian-zones">Detail zona</a><a href="#algerian-rules">Aturan</a>
+                <button type="button" onclick="window.print()" class="ui-button ui-button--secondary sm:ml-auto"><x-icon name="print" class="h-4 w-4" />Cetak PDF</button>
+            </nav>
             {{-- PENJELASAN SINGKAT --}}
-            <div class="mb-6 rounded-3xl bg-gradient-to-r from-indigo-600 to-indigo-800 p-6 text-white shadow-sm">
+            <div class="reference-intro">
                 <div class="flex items-start gap-4">
-                    <span class="text-4xl">📈</span>
+                    <span class="section-icon"><x-icon name="chart" /></span>
                     <div>
-                        <h3 class="text-xl font-bold">Apa Itu Teknik Algerian?</h3>
+                        <h2 class="text-xl font-bold">Apa Itu Teknik Algerian?</h2>
                         <p class="mt-2 text-indigo-100">
                             Teknik trading yang memakai momentum pergerakan harga untuk mengetahui kondisi pembalikan arah trend
                             dan menghindari fake signal (bullish/bearish) saat harga bergerak agresif.
@@ -27,19 +32,19 @@
                             <strong>Indikator:</strong> DeMarker (sensitifitas lebih agresif dari RSI) + FRACTAL (opsional) + MA20/MA200 (opsional)
                         </p>
                         <div class="mt-3 flex flex-wrap gap-2">
-                            <span class="rounded-full bg-indigo-500 px-3 py-1 text-xs">⏱️ Scalping: TF 5 MENIT</span>
-                            <span class="rounded-full bg-indigo-500 px-3 py-1 text-xs">📅 Intraday: TF 15 MENIT / 1 JAM</span>
+                            <span class="rounded-full bg-indigo-500 px-3 py-1 text-xs">Scalping: TF 5 menit</span>
+                            <span class="rounded-full bg-indigo-500 px-3 py-1 text-xs">Intraday: TF 15 menit / 1 jam</span>
                         </div>
                     </div>
                 </div>
             </div>
 
             {{-- LEVEL KUNCI DEMARKER (ZONA) --}}
-            <div class="mb-6 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-gray-100">
-                <h3 class="text-lg font-bold text-gray-900">🎯 Level Kunci DeMarker (Zona Algerian)</h3>
+            <div id="algerian-levels" class="mb-6 workspace-panel">
+                <h2 class="text-lg font-bold text-gray-900">Level Kunci DeMarker (Zona Algerian)</h2>
                 <p class="mt-1 text-sm text-gray-500">Area-area penting yang harus dipahami sebelum trading</p>
 
-                <div class="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+                <div class="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4 2xl:grid-cols-7">
                     @foreach($levels as $level)
                     <div class="rounded-xl border-l-4 bg-slate-50 p-2" style="border-left-color: {{ $level['color'] }}">
                         <div class="text-sm font-black">{{ $level['value'] }}</div>
@@ -56,11 +61,11 @@
             </div>
 
             {{-- TARGET PIPS SCALPING --}}
-            <div class="mb-6 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-gray-100">
-                <h3 class="text-lg font-bold text-gray-900">🎯 Target Pips (Scalping)</h3>
+            <div id="algerian-targets" class="mb-6 workspace-panel">
+                <h2 class="text-lg font-bold text-gray-900">Target Pips (Scalping)</h2>
                 <p class="mt-1 text-sm text-gray-500">Kisaran target naik/turun untuk sekali momentum scalping</p>
 
-                <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
+                <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 2xl:grid-cols-7">
                     @foreach($targets as $target)
                     <div class="rounded-xl bg-gradient-to-br from-slate-100 to-slate-50 p-3 text-center">
                         <div class="text-lg font-black text-indigo-600">{{ $target['level'] }}</div>
@@ -79,14 +84,14 @@
             </div>
 
             {{-- SKENARIO ALGERIAN --}}
-            <div class="mb-6 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-gray-100">
+            <div id="algerian-scenarios" class="mb-6 workspace-panel">
                 <div class="flex items-center gap-2">
-                    <span class="text-2xl">📊</span>
-                    <h3 class="text-lg font-bold text-gray-900">10 Skenario Teknik Algerian</h3>
+                    <x-icon name="chart" class="h-5 w-5 shrink-0 text-teal-700" />
+                    <h2 class="text-lg font-bold text-gray-900">Skenario teknik Algerian</h2>
                 </div>
                 <p class="mt-1 text-sm text-gray-500">Berdasarkan zona DeMarker dan kondisi pasar</p>
 
-                <div class="mt-4 overflow-x-auto">
+                <div class="mt-4 overflow-x-auto" tabindex="0">
                     <table class="min-w-full rounded-xl border border-gray-200 text-sm">
                         <thead>
                             <tr class="bg-gray-50">
@@ -121,7 +126,7 @@
                                 </td>
                                 <td class="px-3 py-2 text-xs text-gray-600">{{ $scenario['target'] }}</td>
                                 <td class="px-3 py-2 text-xs">
-                                    <span class="text-amber-600">⚠️</span> {{ $scenario['warning'] }}
+                                    <span class="text-amber-800"><x-icon name="info" class="inline h-4 w-4" /><span class="sr-only">Peringatan:</span></span> {{ $scenario['warning'] }}
                                 </td>
                             </tr>
                             @endforeach
@@ -131,13 +136,13 @@
             </div>
 
             {{-- ZONA-ZONA PENTING (DETAIL) --}}
-            <div class="mb-6 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-gray-100">
-                <h3 class="text-lg font-bold text-gray-900">📖 Detail Zona & Pengecualian</h3>
+            <div id="algerian-zones" class="mb-6 workspace-panel">
+                <h2 class="text-lg font-bold text-gray-900">📖 Detail Zona & Pengecualian</h2>
 
                 <div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
                     {{-- Zona Bullish --}}
                     <div class="rounded-xl border-l-4 border-emerald-500 bg-emerald-50 p-4">
-                        <h4 class="font-bold text-emerald-800">🟢 Zona BUY / Bullish</h4>
+                        <h3 class="font-bold text-emerald-800">🟢 Zona BUY / Bullish</h3>
                         <ul class="mt-2 space-y-2 text-sm text-emerald-700">
                             <li><strong>0.00 - 0.07</strong> → Oversold extreme, BUY full lot, target 30-70 pips</li>
                             <li><strong>0.13 - 0.17</strong> → Trend change, BUY pelan, market maker mulai beli</li>
@@ -147,7 +152,7 @@
 
                     {{-- Zona Bearish --}}
                     <div class="rounded-xl border-l-4 border-red-500 bg-red-50 p-4">
-                        <h4 class="font-bold text-red-800">🔻 Zona SELL / Bearish</h4>
+                        <h3 class="font-bold text-red-800">🔻 Zona SELL / Bearish</h3>
                         <ul class="mt-2 space-y-2 text-sm text-red-700">
                             <li><strong>0.70 - 0.73</strong> → Overbought warning, SIAP SELL perlahan</li>
                             <li><strong>0.75 - 0.77</strong> → Jika gagal mantul, SELL potensi ke 0.97</li>
@@ -158,7 +163,7 @@
 
                     {{-- Zona Trap / Warning --}}
                     <div class="rounded-xl border-l-4 border-amber-500 bg-amber-50 p-4">
-                        <h4 class="font-bold text-amber-800">⚠️ Zona TRAP / Peringatan</h4>
+                        <h3 class="font-bold text-amber-800">⚠️ Zona TRAP / Peringatan</h3>
                         <ul class="mt-2 space-y-2 text-sm text-amber-700">
                             <li><strong>0.30 - 0.43</strong> → Jebakan bearish, perhatikan posisi candle dan uji MA</li>
                             <li><strong>0.57 - 0.68</strong> → Jebakan bullish, fokus ke garis MA yang akan diuji</li>
@@ -168,7 +173,7 @@
 
                     {{-- Pengecualian --}}
                     <div class="rounded-xl border-l-4 border-purple-500 bg-purple-50 p-4">
-                        <h4 class="font-bold text-purple-800">📌 Pengecualian & Catatan Khusus</h4>
+                        <h3 class="font-bold text-purple-800">📌 Pengecualian & Catatan Khusus</h3>
                         <ul class="mt-2 space-y-2 text-sm text-purple-700">
                             <li><strong>Zona 0.23-0.27:</strong> Jika candle mantul di atas → bullish; jika rejection → bearish lanjutan</li>
                             <li><strong>Zona 0.75-0.77:</strong> Jika gagal mantul >0.75 → sideways untuk BUY hingga level 0.94-0.97</li>
@@ -179,8 +184,8 @@
             </div>
 
             {{-- ATURAN PENTING --}}
-            <div class="mb-6 rounded-3xl bg-gradient-to-r from-slate-800 to-slate-900 p-6 text-white shadow-sm">
-                <h3 class="text-lg font-bold">🎯 ATURAN PENTING TEKNIK ALGERIAN</h3>
+            <div id="algerian-rules" class="reference-rules">
+                <h2 class="text-lg font-bold">Aturan teknik Algerian</h2>
                 <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     @foreach($rules as $index => $rule)
                     <div class="rounded-xl bg-white/10 p-3">
@@ -192,8 +197,8 @@
             </div>
 
             {{-- CARA TRADING --}}
-            <div class="mb-6 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-gray-100">
-                <h3 class="text-lg font-bold text-gray-900">📝 Cara Trading dengan Teknik Algerian</h3>
+            <div class="mb-6 workspace-panel">
+                <h2 class="text-lg font-bold text-gray-900">📝 Cara Trading dengan Teknik Algerian</h2>
                 <div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
                     <div class="rounded-xl bg-slate-50 p-4">
                         <div class="flex items-center gap-2">
@@ -247,11 +252,11 @@
             </div>
 
             {{-- PERBANDINGAN DENGAN RSI --}}
-            <div class="mb-6 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-gray-100">
-                <h3 class="text-lg font-bold text-gray-900">🔄 Perbandingan DeMarker vs RSI</h3>
+            <div class="mb-6 workspace-panel">
+                <h2 class="text-lg font-bold text-gray-900">🔄 Perbandingan DeMarker vs RSI</h2>
                 <div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
                     <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
-                        <h4 class="font-bold text-emerald-800">📊 DeMarker (Algerian)</h4>
+                        <h3 class="font-bold text-emerald-800">📊 DeMarker (Algerian)</h3>
                         <ul class="mt-2 list-inside list-disc space-y-1 text-sm text-emerald-700">
                             <li>Lebih sensitif dan agresif</li>
                             <li>Zona jenuh jual: 0.00-0.07 (ekstrem)</li>
@@ -261,7 +266,7 @@
                         </ul>
                     </div>
                     <div class="rounded-xl border border-blue-200 bg-blue-50 p-4">
-                        <h4 class="font-bold text-blue-800">📈 RSI (Standar)</h4>
+                        <h3 class="font-bold text-blue-800">📈 RSI (Standar)</h3>
                         <ul class="mt-2 list-inside list-disc space-y-1 text-sm text-blue-700">
                             <li>Lebih lambat dan stabil</li>
                             <li>Zona jenuh jual: 30 (oversold)</li>
@@ -274,44 +279,12 @@
             </div>
 
             {{-- PRINT BUTTON --}}
-            <div class="mt-6 flex justify-center gap-4">
-                <button onclick="window.print()" class="rounded-xl bg-indigo-600 px-8 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-indigo-700">
-                    🖨️ Cetak Cheatsheet (PDF)
-                </button>
-                <a href="{{ route('cheatsheet.rsi.index') }}" class="rounded-xl border border-gray-300 bg-white px-8 py-3 text-sm font-bold text-gray-700 shadow-sm transition hover:bg-gray-50">
-                    📊 Lihat RSI Cheatsheet
-                </a>
+            <div class="reference-actions">
+                <button type="button" onclick="window.print()" class="ui-button ui-button--primary"><x-icon name="print" class="h-4 w-4" />Cetak cheatsheet (PDF)</button>
+                <a href="{{ route('cheatsheet.rsi.index') }}" class="ui-button ui-button--secondary"><x-icon name="book" class="h-4 w-4" />Lihat cheatsheet RSI</a>
             </div>
         </div>
     </div>
 
-    <style>
-        @media print {
-            .sm\:hidden, .hidden, button, .bg-indigo-600, .print\:hidden {
-                display: none !important;
-            }
-            body {
-                background: white;
-                padding: 0;
-                margin: 0;
-            }
-            .bg-slate-50 {
-                background: white;
-            }
-            .shadow-sm, .ring-1 {
-                box-shadow: none;
-                ring: none;
-            }
-            .rounded-3xl, .rounded-xl {
-                border-radius: 8px;
-            }
-            table {
-                break-inside: avoid;
-                page-break-inside: avoid;
-            }
-            .bg-gradient-to-r {
-                background: #1e293b;
-            }
-        }
-    </style>
+
 </x-app-layout>

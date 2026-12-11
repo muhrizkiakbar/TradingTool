@@ -1,17 +1,17 @@
 <x-app-layout>
     <x-slot name="header">
         <div>
-            <h2 class="text-xl font-bold leading-tight text-gray-800">
+            <h1 class="text-xl font-bold leading-tight text-gray-800">
                 Trading Journal
-            </h2>
+            </h1>
             <p class="mt-1 text-sm text-gray-500">
-                Catatan entry berdasarkan MA, RSI, Stochastic, trend, deviasi, lot, TP, dan stoploss.
+                Catat kondisi pasar, alasan entry, dan batas risiko untuk evaluasi berikutnya.
             </p>
         </div>
     </x-slot>
 
-    <div class="min-h-screen bg-slate-50 py-10">
-        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <div class="workspace-page journal-page">
+        <div class="workspace-container">
 
             @if (session('success'))
                 <div class="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium text-emerald-800">
@@ -20,7 +20,7 @@
             @endif
 
             @if ($errors->any())
-                <div class="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+                <div x-data x-init="$el.focus()" tabindex="-1" role="alert" class="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
                     <p class="font-bold">Periksa kembali input Anda:</p>
                     <ul class="mt-2 list-disc pl-5">
                         @foreach ($errors->all() as $error)
@@ -30,17 +30,22 @@
                 </div>
             @endif
 
-            <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+            <div class="space-y-6">
 
                 {{-- FORM --}}
-                <div class="lg:col-span-1">
-                    <div class="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-gray-100">
-                        <h3 class="text-lg font-bold text-gray-900">
-                            Input Journal
-                        </h3>
+                <div>
+                    <details class="workspace-panel-flush journal-form" open>
+                        <summary class="journal-form-summary">
+                            <span class="flex items-center gap-3"><span class="section-icon"><x-icon name="plus" /></span><span><span class="block text-base font-bold text-slate-900">Catat setup baru</span><span class="mt-1 block text-sm text-slate-500">Isi kondisi pasar, harga entry, dan batas risiko Anda.</span></span></span>
+                            <span class="flex items-center gap-2 text-xs font-semibold text-teal-800">Form jurnal <x-icon name="chevron-right" class="journal-form-chevron h-4 w-4" /></span>
+                        </summary>
 
-                        <form method="POST" action="{{ route('trading-journals.store') }}" class="mt-6 space-y-5">
+                        <form method="POST" action="{{ route('trading-journals.store') }}" class="space-y-5 p-5 sm:p-6">
                             @csrf
+                            <div class="journal-form-grid space-y-4 xl:space-y-0">
+                            <details class="journal-section" open>
+                                <summary><span><span class="journal-section-number">01</span>Kondisi pasar</span></summary>
+                                <div class="journal-section-body">
 
                             {{-- MA 200 --}}
                             <div>
@@ -51,6 +56,7 @@
                                 <div class="mt-2 grid grid-cols-2 gap-3">
                                     <input
                                         type="text"
+                                        aria-label="Harga pada MA 200"
                                         name="ma200_price"
                                         value="{{ old('ma200_price') }}"
                                         inputmode="decimal"
@@ -60,7 +66,7 @@
 
                                     <select
                                         id="ma200-position"
-                                        name="ma200_position"
+                                        name="ma200_position" aria-label="Posisi harga terhadap MA 200"
                                         class="rounded-xl border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
                                     >
                                         <option value="">Posisi</option>
@@ -87,7 +93,7 @@
                                 <div class="mt-2 grid grid-cols-2 gap-3">
                                     <input
                                         type="text"
-                                        name="ma20_price"
+                                        name="ma20_price" aria-label="Harga pada MA 20"
                                         value="{{ old('ma20_price') }}"
                                         inputmode="decimal"
                                         placeholder="Contoh: 12500"
@@ -96,7 +102,7 @@
 
                                     <select
                                         id="ma20-position"
-                                        name="ma20_position"
+                                        name="ma20_position" aria-label="Posisi harga terhadap MA 20"
                                         class="rounded-xl border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
                                     >
                                         <option value="">Posisi</option>
@@ -122,7 +128,7 @@
 
                                 <select
                                     id="trend-input"
-                                    name="trend"
+                                    name="trend" aria-label="Tren"
                                     class="mt-2 w-full rounded-xl border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
                                 >
                                     <option value="">Pilih Tren</option>
@@ -162,6 +168,12 @@
                                 </div>
                             </div>
 
+                                </div>
+                            </details>
+                            <details class="journal-section" open>
+                                <summary><span><span class="journal-section-number">02</span>Konfirmasi indikator</span></summary>
+                                <div class="journal-section-body">
+
                             {{-- RSI --}}
                             <div>
                                 <label for="rsi-value" class="block text-sm font-semibold text-gray-700">
@@ -198,7 +210,7 @@
                                     </label>
 
                                     <select
-                                        name="rsi_break"
+                                        name="rsi_break" aria-label="RSI patah"
                                         class="mt-2 w-full rounded-xl border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
                                     >
                                         <option value="">Pilih</option>
@@ -250,7 +262,7 @@
                                     </label>
 
                                     <select
-                                        name="stochastic_break"
+                                        name="stochastic_break" aria-label="Stochastic patah"
                                         class="mt-2 w-full rounded-xl border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
                                     >
                                         <option value="">Pilih</option>
@@ -266,6 +278,12 @@
                                 </div>
                             </div>
 
+                                </div>
+                            </details>
+                            <details class="journal-section" open>
+                                <summary><span><span class="journal-section-number">03</span>Entry & manajemen risiko</span></summary>
+                                <div class="journal-section-body">
+
                             {{-- Timeframe --}}
                             <div>
                                 <label class="block text-sm font-semibold text-gray-700">
@@ -273,7 +291,7 @@
                                 </label>
 
                                 <select
-                                    name="entry_timeframe"
+                                    name="entry_timeframe" aria-label="Timeframe entry"
                                     class="mt-2 w-full rounded-xl border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
                                 >
                                     <option value="">Pilih Timeframe</option>
@@ -298,7 +316,7 @@
 
                                 <input
                                     type="text"
-                                    name="entry_price"
+                                    name="entry_price" aria-label="Harga entry"
                                     value="{{ old('entry_price') }}"
                                     inputmode="decimal"
                                     placeholder="Contoh: 12500.75"
@@ -324,7 +342,7 @@
 
                                 <input
                                     type="text"
-                                    name="stoch_join_deviation"
+                                    name="stoch_join_deviation" aria-label="Deviasi saat Stochastic bergabung"
                                     value="{{ old('stoch_join_deviation') }}"
                                     inputmode="decimal"
                                     placeholder="0 - 100"
@@ -346,7 +364,7 @@
 
                                 <input
                                     type="text"
-                                    name="lot"
+                                    name="lot" aria-label="Lot"
                                     value="{{ old('lot') }}"
                                     inputmode="decimal"
                                     placeholder="0.01 - 5"
@@ -370,7 +388,7 @@
                                     @for ($i = 1; $i <= 6; $i++)
                                         <input
                                             type="text"
-                                            name="tp{{ $i }}"
+                                            name="tp{{ $i }}" aria-label="Target profit {{ $i }}"
                                             value="{{ old('tp'.$i) }}"
                                             inputmode="decimal"
                                             placeholder="TP{{ $i }}"
@@ -397,7 +415,7 @@
 
                                     <input
                                         type="text"
-                                        name="take_profit"
+                                        name="take_profit" aria-label="Take profit"
                                         value="{{ old('take_profit') }}"
                                         inputmode="decimal"
                                         placeholder="Harga"
@@ -418,7 +436,7 @@
 
                                     <input
                                         type="text"
-                                        name="stop_loss"
+                                        name="stop_loss" aria-label="Stop loss"
                                         value="{{ old('stop_loss') }}"
                                         inputmode="decimal"
                                         placeholder="Harga"
@@ -433,26 +451,27 @@
                                 </div>
                             </div>
 
-                            <button
-                                type="submit"
-                                class="w-full rounded-xl bg-indigo-600 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-indigo-700"
-                            >
-                                Simpan Journal
-                            </button>
+                                </div>
+                            </details>
+                            </div>
+                            <div class="flex flex-col gap-3 border-t border-slate-200 pt-5 sm:flex-row sm:items-center sm:justify-between">
+                                <p class="text-xs leading-relaxed text-slate-500">Periksa harga entry, target, dan stoploss sebelum menyimpan.</p>
+                                <button type="submit" class="ui-button ui-button--primary shrink-0"><x-icon name="journal" class="h-4 w-4" />Simpan jurnal</button>
+                            </div>
                         </form>
-                    </div>
+                    </details>
                 </div>
 
                 {{-- LIST --}}
-                <div class="lg:col-span-2">
-                    <div class="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-gray-100 sm:p-6">
+                <div class="journal-history">
+                    <div class="workspace-panel">
                         <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                             <div>
-                                <h3 class="text-lg font-bold text-gray-900">
-                                    Riwayat Journal
-                                </h3>
+                                <h2 class="text-lg font-bold text-gray-900">
+                                    Riwayat jurnal
+                                </h2>
                                 <p class="mt-1 text-sm text-gray-500">
-                                    Daftar journal yang sudah Anda simpan.
+                                    Setup yang sudah Anda catat, beserta rencana target dan risikonya.
                                 </p>
                             </div>
 
@@ -658,7 +677,7 @@
                                         <form
                                             method="POST"
                                             action="{{ route('trading-journals.destroy', $journal) }}"
-                                            onsubmit="return confirm('Hapus journal ini?')"
+                                            onsubmit="return confirm('Hapus catatan jurnal ini? Tindakan ini tidak bisa dibatalkan.')"
                                         >
                                             @csrf
                                             @method('DELETE')
@@ -674,16 +693,14 @@
                                 </div>
                             @empty
                                 <div class="rounded-3xl border-2 border-dashed border-gray-200 bg-slate-50 p-8 text-center">
-                                    <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl bg-white text-2xl shadow-sm">
-                                        📝
-                                    </div>
+                                        <span class="empty-state-icon"><x-icon name="journal" class="h-6 w-6" /></span>
 
                                     <h4 class="mt-4 text-lg font-bold text-gray-900">
-                                        Belum ada trading journal
+                                        Belum ada jurnal trading
                                     </h4>
 
                                     <p class="mt-2 text-sm text-gray-500">
-                                        Isi form journal di sebelah atas untuk mulai mencatat entry.
+                                        Catat setup pertama Anda lewat form di atas.
                                     </p>
                                 </div>
                             @endforelse
@@ -881,7 +898,7 @@
                                                     <form
                                                         method="POST"
                                                         action="{{ route('trading-journals.destroy', $journal) }}"
-                                                        onsubmit="return confirm('Hapus journal ini?')"
+                                                        onsubmit="return confirm('Hapus catatan jurnal ini? Tindakan ini tidak bisa dibatalkan.')"
                                                     >
                                                         @csrf
                                                         @method('DELETE')
@@ -898,7 +915,7 @@
                                         @empty
                                             <tr>
                                                 <td colspan="6" class="px-5 py-12 text-center text-gray-500">
-                                                    Belum ada trading journal.
+                                                    Belum ada jurnal trading.
                                                 </td>
                                             </tr>
                                         @endforelse

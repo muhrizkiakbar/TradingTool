@@ -1,24 +1,29 @@
 <x-app-layout>
     <x-slot name="header">
         <div>
-            <h2 class="text-xl font-bold leading-tight text-gray-800">
-                📊 Cheatsheet Ilmu Volatilitas(ATR Pada Close Market)
-            </h2>
+            <h1 class="text-xl font-bold leading-tight text-gray-800">
+                Ilmu Volatilitas
+            </h1>
             <p class="mt-1 text-sm text-gray-500">
                 Bollinger Bands + ATR | Analisis Demand/Supply Zone Multi-Timeframe | XAUUSD
             </p>
         </div>
     </x-slot>
 
-    <div class="min-h-screen bg-slate-50 py-10">
-        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <div class="workspace-page cheatsheet-page">
+        <div class="workspace-container">
 
+            <nav class="section-navigation" aria-label="Bagian cheatsheet volatilitas">
+                <span class="section-navigation-label">Bagian:</span>
+                <a href="#volatility-atr">Klasifikasi ATR</a><a href="#volatility-formulas">Rumus</a><a href="#volatility-timeframes">Timeframe</a><a href="#volatility-demand">Demand</a><a href="#volatility-supply">Supply</a><a href="#volatility-rules">Aturan</a>
+                <button type="button" onclick="window.print()" class="ui-button ui-button--secondary sm:ml-auto"><x-icon name="print" class="h-4 w-4" />Cetak PDF</button>
+            </nav>
             {{-- PENJELASAN SINGKAT VOLATILITAS --}}
-            <div class="mb-6 rounded-3xl bg-gradient-to-r from-indigo-600 to-indigo-800 p-6 text-white shadow-sm">
+            <div class="reference-intro">
                 <div class="flex items-start gap-4">
-                    <span class="text-4xl">📈</span>
+                    <span class="section-icon"><x-icon name="activity" /></span>
                     <div>
-                        <h3 class="text-xl font-bold">Apa Itu Volatilitas?</h3>
+                        <h2 class="text-xl font-bold">Apa Itu Volatilitas?</h2>
                         <p class="mt-2 text-indigo-100">
                             Volatilitas adalah tingkat besarnya atau kecepatan perubahan harga dalam jangka waktu tertentu,
                             baik ke arah naik maupun turun. Ini mencerminkan seberapa fluktuatif pasar dan seberapa besar
@@ -29,23 +34,23 @@
                             pada harga yang mereka tetapkan, memastikan pasar tetap likuid.
                         </p>
                         <div class="mt-3 flex flex-wrap gap-2">
-                            <span class="rounded-full bg-indigo-500 px-3 py-1 text-xs">📊 ATR = Average True Range</span>
-                            <span class="rounded-full bg-indigo-500 px-3 py-1 text-xs">📈 Bollinger Bands</span>
-                            <span class="rounded-full bg-indigo-500 px-3 py-1 text-xs">🎯 Demand/Supply Zone</span>
+                            <span class="rounded-full bg-indigo-500 px-3 py-1 text-xs">ATR = Average True Range</span>
+                            <span class="rounded-full bg-indigo-500 px-3 py-1 text-xs">Bollinger Bands</span>
+                            <span class="rounded-full bg-indigo-500 px-3 py-1 text-xs">Demand/Supply Zone</span>
                         </div>
                     </div>
                 </div>
             </div>
 
             {{-- KLASIFIKASI VOLATILITAS ATR --}}
-            <div class="mb-6 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-gray-100">
-                <h3 class="text-lg font-bold text-gray-900">📊 Klasifikasi Volatilitas Berdasarkan ATR</h3>
+            <div id="volatility-atr" class="mb-6 workspace-panel">
+                <h2 class="text-lg font-bold text-gray-900">📊 Klasifikasi Volatilitas Berdasarkan ATR</h2>
                 <p class="mt-1 text-sm text-gray-500">ATR di TF 1 Jam sebagai patokan untuk melihat pergerakan market jangka menengah</p>
 
                 <div class="mt-4 grid grid-cols-1 gap-6 md:grid-cols-2">
                     {{-- LOW VOLATIL --}}
                     <div class="rounded-xl border-l-4 border-amber-500 bg-amber-50 p-4">
-                        <h4 class="font-bold text-amber-800">📉 LOW VOLATIL (ATR &lt; 30)</h4>
+                        <h3 class="font-bold text-amber-800">📉 LOW VOLATIL (ATR &lt; 30)</h3>
                         <p class="mt-1 text-sm text-amber-700">Market stagnan, tekanan buyer dan seller seimbang → cenderung BEARISH</p>
                         <div class="mt-3 space-y-2">
                             @foreach($atrClassifications['low']['levels'] as $level)
@@ -59,7 +64,7 @@
 
                     {{-- HIGH VOLATIL --}}
                     <div class="rounded-xl border-l-4 border-red-500 bg-red-50 p-4">
-                        <h4 class="font-bold text-red-800">📈 HIGH VOLATIL (ATR &gt; 30)</h4>
+                        <h3 class="font-bold text-red-800">📈 HIGH VOLATIL (ATR &gt; 30)</h3>
                         <p class="mt-1 text-sm text-red-700">FEAR market tinggi, trader agresif menjadi HIGH GREEDY → cenderung BULLISH</p>
                         <div class="mt-3 space-y-2">
                             @foreach($atrClassifications['high']['levels'] as $level)
@@ -74,8 +79,8 @@
             </div>
 
             {{-- RUMUS VOLATILITAS --}}
-            <div class="mb-6 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-gray-100">
-                <h3 class="text-lg font-bold text-gray-900">🧮 Rumus Menghitung Tingkat Volatilitas</h3>
+            <div id="volatility-formulas" class="mb-6 workspace-panel">
+                <h2 class="text-lg font-bold text-gray-900">🧮 Rumus Menghitung Tingkat Volatilitas</h2>
                 <p class="mt-1 text-sm text-gray-500">Harga Close: <strong class="text-indigo-600">{{ $closePrice }}</strong></p>
 
                 <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -90,11 +95,11 @@
             </div>
 
             {{-- MULTI-TIMEFRAME VOLATILITAS --}}
-            <div class="mb-6 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-gray-100">
-                <h3 class="text-lg font-bold text-gray-900">⏱️ Analisis Multi-Timeframe Volatilitas</h3>
+            <div id="volatility-timeframes" class="mb-6 workspace-panel">
+                <h2 class="text-lg font-bold text-gray-900">⏱️ Analisis Multi-Timeframe Volatilitas</h2>
                 <p class="mt-1 text-sm text-gray-500">Berdasarkan data XAUUSD (Harga Close: {{ $closePrice }})</p>
 
-                <div class="mt-4 overflow-x-auto">
+                <div class="mt-4 overflow-x-auto" tabindex="0">
                     <table class="min-w-full rounded-xl border border-gray-200 text-sm">
                         <thead class="bg-gray-50">
                             <tr>
@@ -136,14 +141,14 @@
             </div>
 
             {{-- DEMAND ZONE (AREA BELI) --}}
-            <div class="mb-6 rounded-3xl border-l-4 border-emerald-500 bg-white p-6 shadow-sm ring-1 ring-gray-100">
+            <div id="volatility-demand" class="mb-6 workspace-panel border-l-4 border-l-emerald-500">
                 <div class="flex items-center gap-2">
-                    <span class="text-2xl">🟢</span>
-                    <h3 class="text-lg font-bold text-gray-900">Area Demand Market Maker (Zona Support / Beli)</h3>
+                    <x-icon name="chart" class="h-5 w-5 shrink-0 text-emerald-700" />
+                    <h2 class="text-lg font-bold text-gray-900">Area Demand Market Maker (Zona Support / Beli)</h2>
                 </div>
                 <p class="mt-1 text-sm text-gray-500">Berdasarkan tingkat volatilitas pasar, jangkauan 40-80 pips per zona</p>
 
-                <div class="mt-4 overflow-x-auto">
+                <div class="mt-4 overflow-x-auto" tabindex="0">
                     <table class="min-w-full rounded-xl border border-gray-200 text-sm">
                         <thead class="bg-emerald-50">
                             <tr>
@@ -170,14 +175,14 @@
             </div>
 
             {{-- SUPPLY ZONE (AREA JUAL) --}}
-            <div class="mb-6 rounded-3xl border-l-4 border-red-500 bg-white p-6 shadow-sm ring-1 ring-gray-100">
+            <div id="volatility-supply" class="mb-6 workspace-panel border-l-4 border-l-red-500">
                 <div class="flex items-center gap-2">
-                    <span class="text-2xl">🔻</span>
-                    <h3 class="text-lg font-bold text-gray-900">Area Supply Market Maker (Zona Resistance / Jual)</h3>
+                    <x-icon name="chart" class="h-5 w-5 shrink-0 rotate-180 text-red-700" />
+                    <h2 class="text-lg font-bold text-gray-900">Area Supply Market Maker (Zona Resistance / Jual)</h2>
                 </div>
                 <p class="mt-1 text-sm text-gray-500">Berdasarkan tingkat volatilitas pasar, jangkauan 40-80 pips per zona</p>
 
-                <div class="mt-4 overflow-x-auto">
+                <div class="mt-4 overflow-x-auto" tabindex="0">
                     <table class="min-w-full rounded-xl border border-gray-200 text-sm">
                         <thead class="bg-red-50">
                             <tr>
@@ -204,12 +209,12 @@
             </div>
 
             {{-- STRATEGI TRADING BERDASARKAN BOLLINGER --}}
-            <div class="mb-6 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-gray-100">
-                <h3 class="text-lg font-bold text-gray-900">📈 Strategi Trading dengan Bollinger Bands</h3>
+            <div class="mb-6 workspace-panel">
+                <h2 class="text-lg font-bold text-gray-900">📈 Strategi Trading dengan Bollinger Bands</h2>
 
                 <div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
                     <div class="rounded-xl bg-emerald-50 p-4">
-                        <h4 class="font-bold text-emerald-800">🟢 Strategi BUY (Long)</h4>
+                        <h3 class="font-bold text-emerald-800">🟢 Strategi BUY (Long)</h3>
                         <ul class="mt-2 list-inside list-disc space-y-1 text-sm text-emerald-700">
                             <li>Candle kuat di <strong>ATAS Bollinger Tengah</strong></li>
                             <li>ATAU <strong>gagal ambruk</strong> Bollinger Bawah (oversold)</li>
@@ -218,7 +223,7 @@
                         </ul>
                     </div>
                     <div class="rounded-xl bg-red-50 p-4">
-                        <h4 class="font-bold text-red-800">🔻 Strategi SELL (Short)</h4>
+                        <h3 class="font-bold text-red-800">🔻 Strategi SELL (Short)</h3>
                         <ul class="mt-2 list-inside list-disc space-y-1 text-sm text-red-700">
                             <li>Candle kuat di <strong>BAWAH Bollinger Tengah</strong></li>
                             <li>ATAU <strong>gagal breakout</strong> Bollinger Atas (overbought)</li>
@@ -235,8 +240,8 @@
             </div>
 
             {{-- CARA MEMBACA BOLLINGER BANDS --}}
-            <div class="mb-6 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-gray-100">
-                <h3 class="text-lg font-bold text-gray-900">📖 Cara Membaca Bollinger Bands</h3>
+            <div class="mb-6 workspace-panel">
+                <h2 class="text-lg font-bold text-gray-900">📖 Cara Membaca Bollinger Bands</h2>
                 <div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
                     <div class="rounded-xl bg-red-50 p-4 text-center">
                         <div class="text-2xl font-bold text-red-600">BA</div>
@@ -257,8 +262,8 @@
             </div>
 
             {{-- ATURAN VOLATILITAS --}}
-            <div class="mb-6 rounded-3xl bg-gradient-to-r from-slate-800 to-slate-900 p-6 text-white shadow-sm">
-                <h3 class="text-lg font-bold">🎯 Aturan Penting Ilmu Volatilitas</h3>
+            <div id="volatility-rules" class="reference-rules">
+                <h2 class="text-lg font-bold">Aturan Penting Ilmu Volatilitas</h2>
                 <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     @foreach($rules as $index => $rule)
                     <div class="rounded-xl bg-white/10 p-3">
@@ -272,9 +277,9 @@
             {{-- CATATAN PENTING --}}
             <div class="mb-6 rounded-3xl bg-amber-50 p-6 shadow-sm ring-1 ring-amber-200">
                 <div class="flex items-start gap-3">
-                    <span class="text-2xl">📝</span>
+                    <x-icon name="info" class="h-6 w-6 shrink-0 text-amber-800" />
                     <div>
-                        <h3 class="font-bold text-amber-800">Catatan Penting Ilmu Volatilitas</h3>
+                        <h2 class="font-bold text-amber-800">Catatan Penting Ilmu Volatilitas</h2>
                         <ul class="mt-2 list-inside list-disc space-y-1 text-sm text-amber-700">
                             <li>ATR tidak memprediksi arah harga, hanya besarnya pergerakan. Gunakan bersama Stochastic/RSI untuk konfirmasi.</li>
                             <li><strong>Level 4558 (demand)</strong> dan <strong>Level 4691 (supply)</strong> adalah titik REVERSAL anomali market maker.</li>
@@ -289,44 +294,12 @@
             </div>
 
             {{-- PRINT BUTTON --}}
-            <div class="mt-6 flex justify-center gap-4">
-                <button onclick="window.print()" class="rounded-xl bg-indigo-600 px-8 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-indigo-700">
-                    🖨️ Cetak Cheatsheet (PDF)
-                </button>
-                <a href="{{ route('cheatsheet.rsi.index') }}" class="rounded-xl border border-gray-300 bg-white px-8 py-3 text-sm font-bold text-gray-700 shadow-sm transition hover:bg-gray-50">
-                    📊 Lihat RSI Cheatsheet
-                </a>
+            <div class="reference-actions">
+                <button type="button" onclick="window.print()" class="ui-button ui-button--primary"><x-icon name="print" class="h-4 w-4" />Cetak cheatsheet (PDF)</button>
+                <a href="{{ route('cheatsheet.rsi.index') }}" class="ui-button ui-button--secondary"><x-icon name="book" class="h-4 w-4" />Lihat cheatsheet RSI</a>
             </div>
         </div>
     </div>
 
-    <style>
-        @media print {
-            .sm\:hidden, .hidden, button, .bg-indigo-600, .print\:hidden {
-                display: none !important;
-            }
-            body {
-                background: white;
-                padding: 0;
-                margin: 0;
-            }
-            .bg-slate-50 {
-                background: white;
-            }
-            .shadow-sm, .ring-1 {
-                box-shadow: none;
-                ring: none;
-            }
-            .rounded-3xl, .rounded-xl {
-                border-radius: 8px;
-            }
-            table {
-                break-inside: avoid;
-                page-break-inside: avoid;
-            }
-            .bg-gradient-to-r {
-                background: #1e293b;
-            }
-        }
-    </style>
+
 </x-app-layout>

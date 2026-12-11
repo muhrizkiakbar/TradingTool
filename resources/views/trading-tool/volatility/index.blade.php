@@ -1,9 +1,9 @@
 <x-app-layout>
     <x-slot name="header">
         <div>
-            <h2 class="text-xl font-bold leading-tight text-gray-800">
-                📊 Volatility Trading Tool (Pada Saat Close Market (Sabtu/Minggu))
-            </h2>
+            <h1 class="text-xl font-bold leading-tight text-gray-800">
+                Volatility
+            </h1>
             <p class="mt-1 text-sm text-gray-500">
                 Kalkulator volatilitas berdasarkan ATR + Bollinger Bands | Demand/Supply Zone
             </p>
@@ -24,20 +24,16 @@
         $isBuy = $selectedPosition === 'buy';
     @endphp
 
-    <div class="min-h-screen bg-slate-50 py-10">
-        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+    <div class="workspace-page calculator-page">
+        <div class="workspace-container">
+            <div class="calculator-layout">
 
                 {{-- FORM --}}
                 <div class="lg:col-span-1">
-                    <div class="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-gray-100">
-                        <div>
-                            <h3 class="text-lg font-bold text-gray-900">
-                                Input Perhitungan Volatilitas
-                            </h3>
-                            <p class="mt-1 text-sm text-gray-500">
-                                Masukkan data dari indikator Bollinger Bands dan ATR.
-                            </p>
+                    <div class="workspace-panel">
+                        <div class="calculator-form-heading">
+                            <span class="section-icon"><x-icon name="activity" /></span>
+                            <div><h2 class="workspace-panel-title">Parameter volatilitas</h2><p class="workspace-panel-subtitle">Gunakan data ATR dan Bollinger Bands saat market tutup (Sabtu/Minggu).</p></div>
                         </div>
 
                         <form id="volatility-form" method="POST" action="{{ route('trading-tool.volatility.calculate') }}" class="mt-6">
@@ -49,10 +45,10 @@
                                     Mode Trading
                                 </label>
                                 <select id="mode" name="mode" class="mt-2 w-full rounded-xl border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
-                                    <option value="">Pilih Mode</option>
-                                    <option value="scalping" @selected($selectedMode === 'scalping')>⚡ Scalping (Target 30-130 pips)</option>
-                                    <option value="intraday" @selected($selectedMode === 'intraday')>📅 Intraday (Target 70-170 pips)</option>
-                                    <option value="longterm" @selected($selectedMode === 'longterm')>📈 Long Term (Target 170-300+ pips)</option>
+                                    <option value="">Pilih mode</option>
+                                    <option value="scalping" @selected($selectedMode === 'scalping')>Scalping (target 30-130 pips)</option>
+                                    <option value="intraday" @selected($selectedMode === 'intraday')>Intraday (target 70-170 pips)</option>
+                                    <option value="longterm" @selected($selectedMode === 'longterm')>Long Term (target 170-300+ pips)</option>
                                 </select>
                                 <p data-error-field="mode" class="mt-2 hidden text-sm font-medium text-red-600"></p>
                             </div>
@@ -63,29 +59,29 @@
                                     Timeframe Referensi
                                 </label>
                                 <select id="timeframe" name="timeframe" class="mt-2 w-full rounded-xl border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
-                                    <option value="15m" @selected($selectedTimeframe === '15m')>⏱️ 15 Menit (Jangka Pendek - Scalping)</option>
-                                    <option value="1h" @selected($selectedTimeframe === '1h')>🕐 1 Jam (Jangka Menengah - Intraday)</option>
-                                    <option value="4h" @selected($selectedTimeframe === '4h')>🕓 4 Jam (Jangka Panjang - Swing)</option>
+                                    <option value="15m" @selected($selectedTimeframe === '15m')>15 menit (Scalping)</option>
+                                    <option value="1h" @selected($selectedTimeframe === '1h')>1 jam (Intraday)</option>
+                                    <option value="4h" @selected($selectedTimeframe === '4h')>4 jam (Swing)</option>
                                 </select>
                                 <p class="mt-1 text-xs text-gray-500">Pilih timeframe sebagai acuan perhitungan demand/supply zone</p>
                                 <p data-error-field="timeframe" class="mt-2 hidden text-sm font-medium text-red-600"></p>
                             </div>
 
                             {{-- POSITION --}}
-                            <div class="mt-5">
-                                <label class="block text-sm font-semibold text-gray-700">Posisi Rencana</label>
+                            <fieldset class="mt-5">
+                                <legend class="block text-sm font-semibold text-gray-700">Posisi rencana</legend>
                                 <div class="mt-2 grid grid-cols-2 gap-3">
                                     <label id="buy-label" class="flex cursor-pointer items-center justify-center rounded-xl border px-4 py-3 text-sm font-semibold transition {{ $selectedPosition === 'buy' ? 'border-emerald-500 bg-emerald-50 text-emerald-700' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50' }}">
                                         <input id="position-buy" type="radio" name="position" value="buy" class="mr-2 text-emerald-600 focus:ring-emerald-500" @checked($selectedPosition === 'buy')>
-                                        🟢 Buy (Long)
+                                        Buy (Long)
                                     </label>
                                     <label id="sell-label" class="flex cursor-pointer items-center justify-center rounded-xl border px-4 py-3 text-sm font-semibold transition {{ $selectedPosition === 'sell' ? 'border-red-500 bg-red-50 text-red-700' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50' }}">
                                         <input id="position-sell" type="radio" name="position" value="sell" class="mr-2 text-red-600 focus:ring-red-500" @checked($selectedPosition === 'sell')>
-                                        🔻 Sell (Short)
+                                        Sell (Short)
                                     </label>
                                 </div>
                                 <p data-error-field="position" class="mt-2 hidden text-sm font-medium text-red-600"></p>
-                            </div>
+                            </fieldset>
 
                             {{-- PRICE --}}
                             <div class="mt-5">
@@ -108,7 +104,7 @@
                             </div>
 
                             {{-- BOLLINGER BANDS --}}
-                            <div class="mt-5 grid grid-cols-3 gap-3">
+                            <div class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3 xl:grid-cols-1">
                                 <div>
                                     <label for="ba" class="block text-xs font-semibold text-gray-700">Bollinger Atas (BA)</label>
                                     <input id="ba" type="text" name="ba" inputmode="decimal" value="{{ $baValue }}" placeholder="4646" class="mt-1 w-full rounded-xl border-gray-300 text-sm shadow-sm">
@@ -127,12 +123,12 @@
                             </div>
 
                             {{-- BUTTON --}}
-                            <div class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                <button id="calculate-button" type="submit" class="rounded-xl bg-indigo-600 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-indigo-700">
-                                    📊 Hitung Volatilitas
+                            <div class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-1">
+                                <button id="calculate-button" type="submit" class="ui-button ui-button--primary">
+                                    Hitung Volatilitas
                                 </button>
-                                <a href="{{ route('trading-tool.volatility.index') }}" class="rounded-xl border border-gray-300 bg-white px-5 py-3 text-center text-sm font-bold text-gray-700 shadow-sm transition hover:bg-gray-50">
-                                    🔄 Reset
+                                <a href="{{ route('trading-tool.volatility.index') }}" class="ui-button ui-button--secondary">
+                                    Reset
                                 </a>
                             </div>
                         </form>
@@ -152,8 +148,8 @@
                 </div>
 
                 {{-- RESULT --}}
-                <div class="lg:col-span-2">
-                    <div id="result-card" class="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-gray-100">
+                <div class="calculator-results">
+                    <div id="result-card" class="workspace-panel">
                         <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                             <div>
                                 <h3 class="text-lg font-bold text-gray-900">
@@ -165,18 +161,16 @@
                             </div>
                         </div>
 
-                        <div id="result-placeholder" class="mt-6 flex min-h-[400px] items-center justify-center rounded-3xl border-2 border-dashed border-gray-200 bg-slate-50 p-8 text-center">
-                            <div>
-                                <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl bg-white text-2xl shadow-sm">📊</div>
-                                <h4 class="mt-4 text-lg font-bold text-gray-900">Belum ada hasil</h4>
-                                <p class="mt-2 max-w-md text-sm text-gray-500">Masukkan data Bollinger Bands, ATR, dan harga, lalu klik Hitung Volatilitas.</p>
-                            </div>
+                        <div id="result-placeholder" class="empty-state mt-6">
+                            <span class="empty-state-icon"><x-icon name="activity" class="h-6 w-6" /></span>
+                            <h3>Analisis belum tersedia</h3>
+                            <p>Masukkan harga, ATR, dan Bollinger Bands, lalu klik Hitung Volatilitas.</p>
                         </div>
                     </div>
 
                     {{-- FORMULA INFO --}}
                     <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
-                        <div class="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-gray-100">
+                        <div class="workspace-panel">
                             <h4 class="font-bold text-gray-900">🧮 Rumus Titik Volatil</h4>
                             <div class="mt-4 space-y-2 text-sm text-gray-600">
                                 <p><strong>VA1</strong> = Harga + ATR</p>
@@ -186,7 +180,7 @@
                             </div>
                         </div>
 
-                        <div class="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-gray-100">
+                        <div class="workspace-panel">
                             <h4 class="font-bold text-gray-900">📈 Klasifikasi ATR</h4>
                             <div class="mt-4 space-y-1 text-xs text-gray-600">
                                 <p><strong class="text-amber-600">Low Volatil (&lt;30):</strong> 1-5 (very weak), 5-10 (medium), 15-20 (strong) → cenderung BEARISH</p>
@@ -329,7 +323,7 @@
                         {{-- TITIK VOLATIL --}}
                         <div class="mb-4 rounded-2xl bg-slate-50 p-4">
                             <h4 class="font-bold text-gray-700">📍 Titik Volatil</h4>
-                            <div class="mt-2 grid grid-cols-4 gap-2 text-center">
+                            <div class="mt-2 calculator-stat-grid text-center">
                                 <div class="rounded-lg bg-white p-2"><span class="text-xs text-gray-500">VA2 (High)</span><br><span class="font-mono font-bold text-red-600">${data.va2}</span></div>
                                 <div class="rounded-lg bg-white p-2"><span class="text-xs text-gray-500">VA1</span><br><span class="font-mono font-bold text-orange-600">${data.va1}</span></div>
                                 <div class="rounded-lg bg-white p-2"><span class="text-xs text-gray-500">VB1</span><br><span class="font-mono font-bold text-orange-600">${data.vb1}</span></div>
@@ -346,7 +340,7 @@
                                 </div>
                                 <div class="text-right">
                                     <span class="text-xs">ATR: ${data.atr}</span>
-                                    <p class="text-sm font-semibold">${data.volatility_class.trend === 'bullish' ? '🟢 Cenderung BULLISH' : (data.volatility_class.trend === 'bearish' ? '🔻 Cenderung BEARISH' : '⚖️ NETRAL')}</p>
+                                    <p class="text-sm font-semibold text-gray-700">${data.volatility_class.trend === 'bullish' ? 'Cenderung bullish' : (data.volatility_class.trend === 'bearish' ? 'Cenderung bearish' : 'Netral')}</p>
                                 </div>
                             </div>
                         </div>
@@ -361,7 +355,7 @@
 
                         {{-- TARGET HARGA --}}
                         <h4 class="font-bold text-gray-700 mb-2">🎯 Target Harga</h4>
-                        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 mb-6">
+                        <div class="calculator-target-grid mb-6">
                             ${targetCards}
                         </div>
 
@@ -466,7 +460,7 @@
                     console.error(error);
                 } finally {
                     calculateButton.disabled = false;
-                    calculateButton.textContent = '📊 Hitung Volatilitas';
+                    calculateButton.textContent = 'Hitung Volatilitas';
                     calculateButton.classList.remove('opacity-70', 'cursor-not-allowed');
                 }
             }
