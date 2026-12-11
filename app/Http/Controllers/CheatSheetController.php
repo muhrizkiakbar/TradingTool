@@ -30,14 +30,14 @@ class CheatSheetController extends Controller
 
         // Data Kekuatan Berdasarkan Posisi + Jarak
         $kekuatanData = [
-            ['posisi' => 'Oversold (&lt;30)', 'jarak' => 'Lebar (&gt;15)', 'kekuatan' => 'Masih turun kuat', 'tindakan' => 'JANGAN BELI - tunggu jarak mengecil', 'type' => 'bearish'],
-            ['posisi' => 'Oversold (&lt;30)', 'jarak' => 'Mengecil (8-15)', 'kekuatan' => 'Mulai melemah', 'tindakan' => 'Pantau, siap beli', 'type' => 'wait'],
-            ['posisi' => 'Oversold (&lt;30)', 'jarak' => 'Sangat dekat (&lt;3)', 'kekuatan' => 'Siap reversal', 'tindakan' => 'SIAP ENTRY - tunggu golden cross', 'type' => 'wait'],
-            ['posisi' => 'Oversold (&lt;30)', 'jarak' => 'Sudah golden cross', 'kekuatan' => 'Konfirmasi reversal', 'tindakan' => '✅ ENTRY BUY', 'type' => 'bullish'],
-            ['posisi' => 'Overbought (&gt;70)', 'jarak' => 'Lebar (&gt;15)', 'kekuatan' => 'Masih naik kuat', 'tindakan' => 'JANGAN JUAL - tunggu jarak mengecil', 'type' => 'bullish'],
-            ['posisi' => 'Overbought (&gt;70)', 'jarak' => 'Mengecil (8-15)', 'kekuatan' => 'Mulai melemah', 'tindakan' => 'Pantau, siap jual', 'type' => 'wait'],
-            ['posisi' => 'Overbought (&gt;70)', 'jarak' => 'Sangat dekat (&lt;3)', 'kekuatan' => 'Siap reversal', 'tindakan' => 'SIAP ENTRY - tunggu death cross', 'type' => 'wait'],
-            ['posisi' => 'Overbought (&gt;70)', 'jarak' => 'Sudah death cross', 'kekuatan' => 'Konfirmasi reversal', 'tindakan' => '✅ ENTRY SELL', 'type' => 'bearish'],
+            ['posisi' => 'Oversold (<30)', 'jarak' => 'Lebar (>15)', 'kekuatan' => 'Masih turun kuat', 'tindakan' => 'JANGAN BELI - tunggu jarak mengecil', 'type' => 'bearish'],
+            ['posisi' => 'Oversold (<30)', 'jarak' => 'Mengecil (8-15)', 'kekuatan' => 'Mulai melemah', 'tindakan' => 'Pantau, siap beli', 'type' => 'wait'],
+            ['posisi' => 'Oversold (<30)', 'jarak' => 'Sangat dekat (<3)', 'kekuatan' => 'Siap reversal', 'tindakan' => 'SIAP ENTRY - tunggu golden cross', 'type' => 'wait'],
+            ['posisi' => 'Oversold (<30)', 'jarak' => 'Sudah golden cross', 'kekuatan' => 'Konfirmasi reversal', 'tindakan' => '✅ ENTRY BUY', 'type' => 'bullish'],
+            ['posisi' => 'Overbought (>70)', 'jarak' => 'Lebar (>15)', 'kekuatan' => 'Masih naik kuat', 'tindakan' => 'JANGAN JUAL - tunggu jarak mengecil', 'type' => 'bullish'],
+            ['posisi' => 'Overbought (>70)', 'jarak' => 'Mengecil (8-15)', 'kekuatan' => 'Mulai melemah', 'tindakan' => 'Pantau, siap jual', 'type' => 'wait'],
+            ['posisi' => 'Overbought (>70)', 'jarak' => 'Sangat dekat (<3)', 'kekuatan' => 'Siap reversal', 'tindakan' => 'SIAP ENTRY - tunggu death cross', 'type' => 'wait'],
+            ['posisi' => 'Overbought (>70)', 'jarak' => 'Sudah death cross', 'kekuatan' => 'Konfirmasi reversal', 'tindakan' => '✅ ENTRY SELL', 'type' => 'bearish'],
         ];
 
         // Data 12 Skenario Bullish

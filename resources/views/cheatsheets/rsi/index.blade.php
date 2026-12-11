@@ -45,7 +45,7 @@
             {{-- JARAK STOCHASTIC --}}
             <div id="rsi-momentum" class="mb-6 workspace-panel">
                 <h2 class="text-lg font-bold text-gray-900">Jarak Stochastic (%K ke %D)</h2>
-                <p class="mt-1 text-sm text-gray-500">Indikator kekuatan momentum</p>
+                <p class="mt-1 text-sm text-gray-500">Jarak antara garis %K dan %D dalam poin. Simbol &lt; berarti kurang dari, sedangkan &gt; berarti lebih dari.</p>
 
                 <div class="mt-4 overflow-x-auto" tabindex="0">
                     <table class="min-w-full rounded-xl border border-gray-200">
@@ -87,7 +87,7 @@
                         </thead>
                         <tbody>
                             @foreach($kekuatanData as $item)
-                            <tr class="border-t border-gray-200 {{ $item['posisi'] == 'Overbought (&gt;70)' ? 'bg-red-50' : '' }}">
+                            <tr class="border-t border-gray-200 {{ $item['posisi'] == 'Overbought (>70)' ? 'bg-red-50' : '' }}">
                                 <td class="px-4 py-3 text-sm font-medium">{{ $item['posisi'] }}</td>
                                 <td class="px-4 py-3 text-sm text-gray-600">{{ $item['jarak'] }}</td>
                                 <td class="px-4 py-3 text-sm">{{ $item['kekuatan'] }}</td>

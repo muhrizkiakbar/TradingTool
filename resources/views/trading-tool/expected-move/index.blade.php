@@ -1,7 +1,7 @@
 <x-app-layout>
     <x-slot name="header">
         <div>
-            <h1 class="text-xl font-bold leading-tight text-gray-800">Expected Move XAU/USD</h1>
+            <h1 class="text-xl font-bold leading-tight text-gray-800">Market Maker Level XAU/USD</h1>
             <p class="mt-1 text-sm text-gray-500">Estimasi rentang harga dari implied volatility, dengan grid 12,5% hingga ±200%.</p>
         </div>
     </x-slot>
@@ -9,7 +9,7 @@
     <div x-data="expectedMove" class="workspace-page">
         <div class="workspace-container space-y-6">
             <noscript>
-                <p class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Aktifkan JavaScript untuk menghitung Expected Move dan menyalin level harga.</p>
+                <p class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Aktifkan JavaScript untuk menghitung Market Maker Level dan menyalin level harga.</p>
             </noscript>
 
             <div class="calculator-status-bar">
@@ -84,7 +84,7 @@
 
                         <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-1" aria-live="polite" aria-atomic="true">
                             <div class="min-w-0 rounded-2xl border border-indigo-100 bg-indigo-50 p-4">
-                                <h3 class="text-xs font-semibold text-indigo-700">Expected Move (1σ)</h3>
+                                <h3 class="text-xs font-semibold text-indigo-700">Market Maker Level (1σ)</h3>
                                 <p id="em-result-move" x-text="result ? '±$' + formatPrice(result.expectedMove) : '—'" class="mt-2 break-words font-mono text-2xl font-bold text-gray-900">—</p>
                                 <p x-text="result ? formatPrice(result.expectedMove * 10, 1) + ' pips*' : 'Menunggu input valid'" class="mt-1 text-xs text-gray-600"></p>
                             </div>
@@ -137,9 +137,9 @@
                         </label>
                     </div>
 
-                    <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Tabel grid level Expected Move" aria-describedby="em-grid-help">
+                    <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Tabel grid level Market Maker Level" aria-describedby="em-grid-help">
                         <table class="w-full border-collapse text-left text-sm">
-                            <caption class="sr-only">Level harga XAU/USD dari persentase Expected Move, diurutkan dari atas ke bawah.</caption>
+                            <caption class="sr-only">Level harga XAU/USD dari persentase Market Maker Level, diurutkan dari atas ke bawah.</caption>
                             <thead class="border-b border-gray-200 bg-slate-50 text-xs text-gray-600">
                                 <tr>
                                     <th scope="col" class="whitespace-nowrap px-4 py-3 font-semibold">Grid %</th>

@@ -20,7 +20,7 @@
                     <h2>Siapkan rencana<br>sebelum entry.</h2>
                     <p>Satu workspace untuk menghitung target, merencanakan risiko, dan meninjau setiap setup trading Anda.</p>
                     <div class="mt-10">
-                        <div class="auth-feature"><x-icon name="calculator" class="mt-0.5 h-5 w-5 text-teal-300" /><div><p class="text-sm font-semibold text-slate-100">Kalkulator dalam satu tempat</p><p class="mt-1 text-sm text-slate-400">StdDev, Algerian, Volatility, dan Expected Move.</p></div></div>
+                        <div class="auth-feature"><x-icon name="calculator" class="mt-0.5 h-5 w-5 text-teal-300" /><div><p class="text-sm font-semibold text-slate-100">Kalkulator dalam satu tempat</p><p class="mt-1 text-sm text-slate-400">StdDev, Algerian, Volatility, dan Market Maker Level.</p></div></div>
                         <div class="auth-feature"><x-icon name="journal" class="mt-0.5 h-5 w-5 text-teal-300" /><div><p class="text-sm font-semibold text-slate-100">Catat, lalu evaluasi</p><p class="mt-1 text-sm text-slate-400">Simpan setup dan rencana risiko dalam jurnal pribadi.</p></div></div>
                         <div class="auth-feature"><x-icon name="book" class="mt-0.5 h-5 w-5 text-teal-300" /><div><p class="text-sm font-semibold text-slate-100">Referensi saat dibutuhkan</p><p class="mt-1 text-sm text-slate-400">Cheatsheet indikator dan strategi yang mudah ditemukan.</p></div></div>
                     </div>

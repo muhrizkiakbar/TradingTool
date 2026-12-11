@@ -3,7 +3,7 @@
         request()->routeIs('trading-tool.stddev.*') => 'StdDev + Stochastic',
         request()->routeIs('trading-tool.algerian.*') => 'Algerian',
         request()->routeIs('trading-tool.volatility.*') => 'Volatility',
-        request()->routeIs('trading-tool.expected-move.*') => 'Expected Move',
+        request()->routeIs('trading-tool.expected-move.*') => 'Market Maker Level',
         request()->routeIs('cheatsheet.rsi.*') => 'RSI + Stochastic',
         request()->routeIs('cheatsheet.algerian.*') => 'Teknik Algerian',
         request()->routeIs('cheatsheet.volatility.*') => 'Ilmu Volatilitas',

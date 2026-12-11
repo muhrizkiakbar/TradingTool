@@ -38,25 +38,42 @@ export function calculateExpectedMove(parameters) {
     return Object.values(result).every(Number.isFinite) ? result : null;
 }
 
-const levelDescriptions = [
-    'Equilibrium / Anchor / Daily Open',
-    'Awal ekspansi dari anchor',
-    'Kuartal awal rentang expected move',
-    'Area transisi menuju tengah rentang',
-    'Mid-range / titik tengah (0,5σ)',
-    'Zona reaksi awal (0,625σ)',
-    'Zona reaksi & referensi konfluensi (0,75σ)',
-    'Area mendekati batas expected move',
-    'Batas expected move / referensi support–resistance (1σ)',
-    'Awal ekstensi di luar 1σ',
-    'Ekstensi (1,25σ)',
-    'Ekstensi lanjutan (1,375σ)',
-    'Titik tengah ekstensi (1,5σ)',
-    'Ekstensi lanjutan (1,625σ)',
-    'Ekstensi (1,75σ)',
-    'Mendekati batas 2σ',
-    'Ekstensi (2σ)',
-];
+// Deskripsi dipetakan per persentase agar fungsi level atas dan bawah tetap berbeda.
+const levelDescriptions = {
+    '200': 'Upper Extreme (+2σ) — Batas Ekspansi Maksimal',
+    '187.5': 'Zona Exhaustion Ekstrem Atas / Sweep −2σ',
+    '175': 'Kuartal Akhir Ekstensi Atas (+1.75σ)',
+    '162.5': 'Sub-Grid Ekstensi Volatilitas Tinggi',
+    '150': 'Mid-Extension Atas (+1.5σ) — Target Berita Besar',
+    '137.5': 'Sub-Grid Ekstensi Lanjutan Atas',
+    '125': 'Kuartal Awal Ekstensi Atas (+1.25σ)',
+    '112.5': 'Batas Awal Ekstensi di Luar +1σ',
+    '100': 'Key Resistance Utama (+1σ) — Batas Atas Wajar',
+    '87.5': 'Zona Reversal Ekstrem Atas / Sweep Area',
+    '75': 'Kuartal Atas — Zona Reaksi & Konfluensi VAH',
+    '62.5': 'Zona Reaksi Atas / Batas Konsolidasi',
+    '50': 'Mid-Upper (+0.5σ) — Titik Tengah Area Premium',
+    '37.5': 'Area Transisi Sesi Asia–London',
+    '25': 'Kuartal Awal Atas / Target TP1 Scalping',
+    '12.5': 'Batas Awal Ekspansi Naik',
+    '0': 'Equilibrium (Anchor / Daily Open) — Magnet Harga',
+    '-12.5': 'Batas Awal Ekspansi Turun',
+    '-25': 'Kuartal Awal Bawah / Target TP1 Scalping',
+    '-37.5': 'Area Transisi Bawah',
+    '-50': 'Mid-Lower (−0.5σ) — Titik Tengah Area Discount',
+    '-62.5': 'Zona Reaksi Bawah / Area Liquidity Sweep',
+    '-75': 'Kuartal Bawah — Zona Reaksi & Konfluensi VAL',
+    '-87.5': 'Zona Reversal Ekstrem Bawah',
+    '-100': 'Key Support Utama (−1σ) — Batas Bawah Wajar',
+    '-112.5': 'Batas Awal Ekstensi di Bawah −1σ',
+    '-125': 'Kuartal Awal Ekstensi Bawah (−1.25σ)',
+    '-137.5': 'Sub-Grid Ekstensi Lanjutan Bawah',
+    '-150': 'Mid-Extension Bawah (−1.5σ) — Target Berita Besar',
+    '-162.5': 'Sub-Grid Ekstensi Volatilitas Tinggi',
+    '-175': 'Kuartal Akhir Ekstensi Bawah (−1.75σ)',
+    '-187.5': 'Zona Exhaustion Ekstrem Bawah',
+    '-200': 'Lower Extreme (−2σ) — Batas Ekspansi Bawah',
+};
 
 export default function expectedMoveCalculator() {
     return {
@@ -135,7 +152,7 @@ export default function expectedMoveCalculator() {
 
         get exportText() {
             if (!this.result) return '';
-            const header = `XAU/USD Expected Move (T=${this.days} hari | Anchor: ${this.spot} | GVZ: ${this.ivPercent}%)`;
+            const header = `XAU/USD Market Maker Level (T=${this.days} hari | Anchor: ${this.spot} | GVZ: ${this.ivPercent}%)`;
             return header + '\nRumus: S × (IV / 100) × √(T / 365)\n'
                 + this.levels.map((level) => `${level.label} (${level.sigma}): ${level.rawPrice}`).join('\n');
         },
@@ -180,7 +197,7 @@ export default function expectedMoveCalculator() {
                     tier,
                     label: `${sign}${pct.toFixed(1)}%`,
                     sigma: `${sign}${multiplier.toFixed(3)}σ`,
-                    description: levelDescriptions[absoluteStep] + (step === 0 ? '' : step > 0 ? ' — atas' : ' — bawah'),
+                    description: levelDescriptions[pct],
                     rawPrice: price.toFixed(this.decimals),
                 };
             });

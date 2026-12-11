@@ -17,7 +17,7 @@
             <x-workspace-nav-link :href="route('trading-tool.stddev.index')" :active="request()->routeIs('trading-tool.stddev.*')" icon="sigma" label="StdDev + Stochastic" />
             <x-workspace-nav-link :href="route('trading-tool.algerian.index')" :active="request()->routeIs('trading-tool.algerian.*')" icon="target" label="Algerian" />
             <x-workspace-nav-link :href="route('trading-tool.volatility.index')" :active="request()->routeIs('trading-tool.volatility.*')" icon="activity" label="Volatility" />
-            <x-workspace-nav-link :href="route('trading-tool.expected-move.index')" :active="request()->routeIs('trading-tool.expected-move.*')" icon="calculator" label="Expected Move" hint="XAU" />
+            <x-workspace-nav-link :href="route('trading-tool.expected-move.index')" :active="request()->routeIs('trading-tool.expected-move.*')" icon="calculator" label="Market Maker Level" hint="XAU" />
         </div>
         <div class="workspace-nav-section">
             <p class="workspace-nav-label">Referensi</p>
