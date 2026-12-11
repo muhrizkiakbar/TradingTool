@@ -4,6 +4,7 @@ use App\Http\Controllers\CheatSheetController;
 use App\Http\Controllers\TradingTool\StdDevController;
 use App\Http\Controllers\TradingTool\AlgerianController;
 use App\Http\Controllers\TradingTool\VolatilityController;
+use App\Http\Controllers\TradingTool\ExpectedMoveController;
 use App\Http\Controllers\TradingJournalController;
 use Illuminate\Support\Facades\Route;
 
@@ -30,6 +31,8 @@ Route::middleware(['auth'])->group(function () {
 
     Route::get('/trading-tool/volatility', [VolatilityController::class, 'index'])->name('trading-tool.volatility.index');
     Route::post('/trading-tool/volatility/calculate', [VolatilityController::class, 'calculate'])->name('trading-tool.volatility.calculate');
+
+    Route::get('/trading-tool/expected-move', [ExpectedMoveController::class, 'index'])->name('trading-tool.expected-move.index');
 
 
     Route::get('/trading-journals', [TradingJournalController::class, 'index'])

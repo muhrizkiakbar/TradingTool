@@ -39,6 +39,11 @@
                                     Volatility
                                 </x-dropdown-link>
                             </div>
+                            <div class="py-1">
+                                <x-dropdown-link :href="route('trading-tool.expected-move.index')" :active="request()->routeIs('trading-tool.expected-move.*')">
+                                    Expected Move
+                                </x-dropdown-link>
+                            </div>
                         </div>
                     </div>
 
@@ -127,6 +132,11 @@
                     <div class="py-1">
                         <x-responsive-nav-link :href="route('trading-tool.volatility.index')" :active="request()->routeIs('trading-tool.volatility.*')">
                             Volatility
+                        </x-responsive-nav-link>
+                    </div>
+                    <div class="py-1">
+                        <x-responsive-nav-link :href="route('trading-tool.expected-move.index')" :active="request()->routeIs('trading-tool.expected-move.*')">
+                            Expected Move
                         </x-responsive-nav-link>
                     </div>
                 </div>
