@@ -53,5 +53,29 @@
         @case('lock')
             <rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2" />
             @break
+        @case('bookmark')
+            <path d="M6 4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v17l-6-4-6 4V4Z" />
+            @break
+        @case('trash')
+            <path d="M4 7h16M10 11v6m4-6v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3" />
+            @break
+        @case('search')
+            <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
+            @break
+        @case('check')
+            <path d="m5 12 5 5L20 7" />
+            @break
+        @case('arrow-left')
+            <path d="M20 12H4m6-6-6 6 6 6" />
+            @break
+        @case('refresh')
+            <path d="M20 11a8 8 0 0 0-14.5-3M4 4v4h4M4 13a8 8 0 0 0 14.5 3M20 20v-4h-4" />
+            @break
+        @case('eye')
+            <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z" /><circle cx="12" cy="12" r="2.5" />
+            @break
+        @case('copy')
+            <rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+            @break
     @endswitch
 </svg>

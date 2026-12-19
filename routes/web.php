@@ -5,6 +5,7 @@ use App\Http\Controllers\TradingTool\StdDevController;
 use App\Http\Controllers\TradingTool\AlgerianController;
 use App\Http\Controllers\TradingTool\VolatilityController;
 use App\Http\Controllers\TradingTool\ExpectedMoveController;
+use App\Http\Controllers\TradingTool\ExpectedMoveSnapshotController;
 use App\Http\Controllers\TradingJournalController;
 use Illuminate\Support\Facades\Route;
 
@@ -33,13 +34,28 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/trading-tool/volatility/calculate', [VolatilityController::class, 'calculate'])->name('trading-tool.volatility.calculate');
 
     Route::get('/trading-tool/expected-move', [ExpectedMoveController::class, 'index'])->name('trading-tool.expected-move.index');
+    Route::get('/trading-tool/expected-move/snapshots', [ExpectedMoveSnapshotController::class, 'index'])->name('trading-tool.expected-move.snapshots.index');
+    Route::post('/trading-tool/expected-move/snapshots', [ExpectedMoveSnapshotController::class, 'store'])->name('trading-tool.expected-move.snapshots.store');
+    Route::get('/trading-tool/expected-move/snapshots/{snapshot}', [ExpectedMoveSnapshotController::class, 'show'])->name('trading-tool.expected-move.snapshots.show');
+    Route::patch('/trading-tool/expected-move/snapshots/{snapshot}', [ExpectedMoveSnapshotController::class, 'update'])->name('trading-tool.expected-move.snapshots.update');
+    Route::delete('/trading-tool/expected-move/snapshots/{snapshot}', [ExpectedMoveSnapshotController::class, 'destroy'])->name('trading-tool.expected-move.snapshots.destroy');
+    Route::patch('/trading-tool/expected-move/snapshots/{snapshot}/levels/{level}', [ExpectedMoveSnapshotController::class, 'updateLevel'])->name('trading-tool.expected-move.snapshots.levels.update');
 
 
     Route::get('/trading-journals', [TradingJournalController::class, 'index'])
-    ->name('trading-journals.index');
+        ->name('trading-journals.index');
 
     Route::post('/trading-journals', [TradingJournalController::class, 'store'])
         ->name('trading-journals.store');
+
+    Route::get('/trading-journals/{tradingJournal}', [TradingJournalController::class, 'show'])
+        ->name('trading-journals.show');
+
+    Route::patch('/trading-journals/{tradingJournal}', [TradingJournalController::class, 'update'])
+        ->name('trading-journals.update');
+
+    Route::patch('/trading-journals/{tradingJournal}/close', [TradingJournalController::class, 'close'])
+        ->name('trading-journals.close');
 
     Route::delete('/trading-journals/{tradingJournal}', [TradingJournalController::class, 'destroy'])
         ->name('trading-journals.destroy');

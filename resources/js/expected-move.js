@@ -38,6 +38,51 @@ export function calculateExpectedMove(parameters) {
     return Object.values(result).every(Number.isFinite) ? result : null;
 }
 
+export function isDraftRecorded(draft) {
+    if (!draft) return false;
+
+    return (draft.behavior_status && draft.behavior_status !== 'untested')
+        || Boolean(draft.touched_session && draft.touched_session.trim() !== '')
+        || Boolean(draft.behavior_note && draft.behavior_note.trim() !== '');
+}
+
+export function countRecordedDrafts(drafts, levels) {
+    if (!drafts || !Array.isArray(levels)) return 0;
+
+    return levels.reduce((count, level) => {
+        const draft = drafts[String(level.pct)];
+        return count + (isDraftRecorded(draft) ? 1 : 0);
+    }, 0);
+}
+
+export function suggestSnapshotTitle({ symbol = 'XAU/USD', days = '1', spot = '', sessionDate = '' }) {
+    const cleanSymbol = (symbol || 'XAU/USD').trim().toUpperCase();
+    const numericDays = Number(days);
+    const horizon = numericDays === 1 ? 'Harian' : numericDays === 5 ? 'Mingguan' : `${days} Hari`;
+    const datePart = sessionDate ? ` · ${sessionDate}` : '';
+    const spotPart = spot ? ` · ${spot}` : '';
+
+    return `${cleanSymbol} ${horizon}${datePart}${spotPart}`;
+}
+
+const defaultBehaviorStatuses = {
+    untested: { label: 'Belum Tersentuh', description: 'Harga belum menguji level ini', badge_class: 'border-slate-200 bg-slate-100 text-slate-700' },
+    rejection: { label: 'Mantul / Rejection', description: 'Harga menyentuh level lalu berbalik arah', badge_class: 'border-emerald-200 bg-emerald-50 text-emerald-800' },
+    breakout: { label: 'Tembus / Breakout', description: 'Harga menembus level dan melanjutkan arah', badge_class: 'border-teal-200 bg-teal-50 text-teal-800' },
+    sweep: { label: 'Liquidity Sweep / Fakeout', description: 'Harga menembus singkat lalu kembali masuk area', badge_class: 'border-amber-200 bg-amber-50 text-amber-900' },
+    consolidation: { label: 'Konsolidasi / Sideways', description: 'Harga tertahan dan bergerak sempit di sekitar level', badge_class: 'border-sky-200 bg-sky-50 text-sky-800' },
+    retest: { label: 'Retest / Konfirmasi', description: 'Harga menguji ulang level setelah breakout', badge_class: 'border-indigo-200 bg-indigo-50 text-indigo-800' },
+    magnet: { label: 'Magnet / Equilibrium', description: 'Harga kembali tertarik mendekati level ini', badge_class: 'border-violet-200 bg-violet-50 text-violet-800' },
+    other: { label: 'Lainnya', description: 'Perilaku khusus sesuai catatan', badge_class: 'border-rose-200 bg-rose-50 text-rose-800' },
+};
+
+const defaultMarketBiases = {
+    neutral: { label: 'Belum Ditentukan', badge_class: 'border-slate-200 bg-slate-100 text-slate-700' },
+    bullish: { label: 'Bullish', badge_class: 'border-emerald-200 bg-emerald-50 text-emerald-800' },
+    bearish: { label: 'Bearish', badge_class: 'border-rose-200 bg-rose-50 text-rose-800' },
+    sideways: { label: 'Sideways / Range', badge_class: 'border-amber-200 bg-amber-50 text-amber-900' },
+};
+
 // Deskripsi dipetakan per persentase agar fungsi level atas dan bawah tetap berbeda.
 const levelDescriptions = {
     '200': 'Upper Extreme (+2σ) — Batas Ekspansi Maksimal',
@@ -57,7 +102,7 @@ const levelDescriptions = {
     '25': 'Kuartal Awal Atas / Target TP1 Scalping',
     '12.5': 'Batas Awal Ekspansi Naik',
     '0': 'Equilibrium (Anchor / Daily Open) — Magnet Harga',
-    '-12.5': 'Batas Awal Ekspansi Turun',
+    '-12.5': 'Batas Awal Ekstansi Turun',
     '-25': 'Kuartal Awal Bawah / Target TP1 Scalping',
     '-37.5': 'Area Transisi Bawah',
     '-50': 'Mid-Lower (−0.5σ) — Titik Tengah Area Discount',
@@ -75,6 +120,23 @@ const levelDescriptions = {
     '-200': 'Lower Extreme (−2σ) — Batas Ekspansi Bawah',
 };
 
+function getCsrfToken() {
+    if (typeof document === 'undefined') return '';
+    return document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
+}
+
+function readBootstrapData() {
+    if (typeof document === 'undefined') return null;
+    const node = document.getElementById('em-bootstrap');
+    if (!node) return null;
+
+    try {
+        return JSON.parse(node.textContent || '{}');
+    } catch {
+        return null;
+    }
+}
+
 export default function expectedMoveCalculator() {
     return {
         spot: '3785.665',
@@ -88,17 +150,74 @@ export default function expectedMoveCalculator() {
         noticeError: false,
         noticeTimer: null,
 
+        recordBeforeSave: false,
+        levelDrafts: {},
+        behaviorStatuses: defaultBehaviorStatuses,
+        marketBiases: defaultMarketBiases,
+        savedSnapshots: [],
+        totalSavedCount: 0,
+        routes: { snapshotsIndex: '', snapshotsStore: '' },
+        todayDate: '',
+
+        searchQuery: '',
+        filterBias: 'all',
+        filterOnlyRecorded: false,
+        loadingSnapshots: false,
+        snapshotsError: '',
+        searchDebounceTimer: null,
+
+        savingSnapshot: false,
+        saveError: '',
+        saveFieldErrors: {},
+        saveForm: {
+            title: '',
+            symbol: 'XAU/USD',
+            session_date: '',
+            market_bias: 'neutral',
+            notes: '',
+        },
+
+        snapshotPendingDelete: null,
+        deletingSnapshotId: null,
+
         init() {
             const updateClock = () => { this.utcClock = new Date().toISOString().slice(11, 19) + ' UTC'; };
             updateClock();
             this.clockTimer = setInterval(updateClock, 1000);
+
+            const bootstrap = readBootstrapData();
+            if (!bootstrap) return;
+
+            if (Array.isArray(bootstrap.snapshots)) {
+                this.savedSnapshots = bootstrap.snapshots;
+            }
+            if (typeof bootstrap.totalSavedCount === 'number') {
+                this.totalSavedCount = bootstrap.totalSavedCount;
+            }
+            if (bootstrap.behaviorStatuses) {
+                this.behaviorStatuses = bootstrap.behaviorStatuses;
+            }
+            if (bootstrap.marketBiases) {
+                this.marketBiases = bootstrap.marketBiases;
+            }
+            if (bootstrap.routes) {
+                this.routes = bootstrap.routes;
+            }
+            if (bootstrap.todayDate) {
+                this.todayDate = bootstrap.todayDate;
+                this.saveForm.session_date = bootstrap.todayDate;
+            }
+            if (bootstrap.preloaded) {
+                this.applyParameters(bootstrap.preloaded);
+                this.notify(`Parameter dimuat: ${bootstrap.preloaded.title}`);
+            }
         },
 
         notify(message, error = false) {
             clearTimeout(this.noticeTimer);
             this.notice = message;
             this.noticeError = error;
-            this.noticeTimer = setTimeout(() => { this.notice = ''; }, 3000);
+            this.noticeTimer = setTimeout(() => { this.notice = ''; }, 3500);
         },
 
         async copyAll(format = 'text') {
@@ -162,6 +281,14 @@ export default function expectedMoveCalculator() {
             return value.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
         },
 
+        applyParameters(params) {
+            this.spot = String(params.spot);
+            this.ivPercent = String(params.ivPercent);
+            this.days = String(params.days);
+            this.decimals = Number(params.decimals) === 3 ? 3 : 2;
+            this.showExtremes = Boolean(params.showExtremes);
+        },
+
         resetSample() {
             this.spot = '3785.665';
             this.ivPercent = '30.59';
@@ -170,9 +297,250 @@ export default function expectedMoveCalculator() {
             this.showExtremes = true;
         },
 
+        draftStatus(pct) {
+            return this.levelDrafts[String(pct)]?.behavior_status ?? 'untested';
+        },
+
+        draftSession(pct) {
+            return this.levelDrafts[String(pct)]?.touched_session ?? '';
+        },
+
+        draftNote(pct) {
+            return this.levelDrafts[String(pct)]?.behavior_note ?? '';
+        },
+
+        isDraftLevelRecorded(pct) {
+            return isDraftRecorded(this.levelDrafts[String(pct)]);
+        },
+
+        setDraftField(pct, field, value) {
+            const key = String(pct);
+            const current = this.levelDrafts[key] ?? {
+                behavior_status: 'untested',
+                touched_session: '',
+                behavior_note: '',
+            };
+            this.levelDrafts = {
+                ...this.levelDrafts,
+                [key]: { ...current, [field]: value },
+            };
+        },
+
+        clearDraftBehaviors() {
+            this.levelDrafts = {};
+        },
+
+        get recordedDraftCount() {
+            return countRecordedDrafts(this.levelDrafts, this.levels);
+        },
+
+        openSaveModal() {
+            if (!this.result) return;
+            this.saveError = '';
+            this.saveFieldErrors = {};
+
+            if (!this.saveForm.session_date && this.todayDate) {
+                this.saveForm.session_date = this.todayDate;
+            }
+            if (!this.saveForm.title.trim()) {
+                this.saveForm.title = suggestSnapshotTitle({
+                    symbol: this.saveForm.symbol || 'XAU/USD',
+                    days: this.days,
+                    spot: this.spot,
+                    sessionDate: this.saveForm.session_date,
+                });
+            }
+
+            if (typeof window !== 'undefined') {
+                window.dispatchEvent(new CustomEvent('open-modal', { detail: 'save-expected-move' }));
+            }
+        },
+
+        async submitSnapshot() {
+            if (!this.result || !this.routes.snapshotsStore || this.savingSnapshot) return false;
+
+            this.savingSnapshot = true;
+            this.saveError = '';
+            this.saveFieldErrors = {};
+
+            const payload = {
+                title: this.saveForm.title,
+                symbol: this.saveForm.symbol || 'XAU/USD',
+                session_date: this.saveForm.session_date || null,
+                market_bias: this.saveForm.market_bias || 'neutral',
+                notes: this.saveForm.notes || null,
+                spot_price: Number(this.spot),
+                iv_percent: Number(this.ivPercent),
+                days: Number(this.days),
+                decimals: Number(this.decimals),
+                show_extremes: Boolean(this.showExtremes),
+                levels: this.levels.map((level) => ({
+                    pct: level.pct,
+                    behavior_status: this.draftStatus(level.pct),
+                    touched_session: this.draftSession(level.pct),
+                    behavior_note: this.draftNote(level.pct),
+                })),
+            };
+
+            try {
+                const response = await fetch(this.routes.snapshotsStore, {
+                    method: 'POST',
+                    headers: {
+                        Accept: 'application/json',
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': getCsrfToken(),
+                    },
+                    body: JSON.stringify(payload),
+                });
+
+                const data = await response.json().catch(() => ({}));
+
+                if (!response.ok) {
+                    if (response.status === 422 && data.errors) {
+                        this.saveFieldErrors = Object.fromEntries(
+                            Object.entries(data.errors).map(([key, messages]) => [key, messages[0]])
+                        );
+                        this.saveError = 'Periksa kembali isian formulir simpan level.';
+                    } else {
+                        this.saveError = data.message || 'Gagal menyimpan level. Silakan coba lagi.';
+                    }
+                    return false;
+                }
+
+                if (data.snapshot) {
+                    this.savedSnapshots = [data.snapshot, ...this.savedSnapshots].slice(0, 12);
+                    this.totalSavedCount += 1;
+                }
+
+                this.saveForm.title = '';
+                this.saveForm.notes = '';
+                this.saveForm.market_bias = 'neutral';
+                this.clearDraftBehaviors();
+                this.recordBeforeSave = false;
+
+                if (typeof window !== 'undefined') {
+                    window.dispatchEvent(new CustomEvent('close-modal', { detail: 'save-expected-move' }));
+                }
+                this.notify('Level dan catatan perilaku tersimpan.');
+                return true;
+            } catch {
+                this.saveError = 'Koneksi terputus saat menyimpan. Coba beberapa saat lagi.';
+                return false;
+            } finally {
+                this.savingSnapshot = false;
+            }
+        },
+
+        queueSnapshotSearch() {
+            clearTimeout(this.searchDebounceTimer);
+            this.searchDebounceTimer = setTimeout(() => {
+                this.fetchSavedSnapshots();
+            }, 250);
+        },
+
+        async fetchSavedSnapshots() {
+            if (!this.routes.snapshotsIndex) return;
+
+            this.loadingSnapshots = true;
+            this.snapshotsError = '';
+
+            try {
+                const params = new URLSearchParams();
+                if (this.searchQuery.trim() !== '') {
+                    params.set('q', this.searchQuery.trim());
+                }
+                if (this.filterBias !== 'all') {
+                    params.set('bias', this.filterBias);
+                }
+                if (this.filterOnlyRecorded) {
+                    params.set('only_recorded', '1');
+                }
+
+                const url = `${this.routes.snapshotsIndex}?${params.toString()}`;
+                const response = await fetch(url, {
+                    headers: { Accept: 'application/json' },
+                });
+
+                if (!response.ok) {
+                    throw new Error('Failed to load snapshots');
+                }
+
+                const data = await response.json();
+                this.savedSnapshots = Array.isArray(data.snapshots) ? data.snapshots : [];
+                if (data.meta && typeof data.meta.total === 'number'
+                    && this.searchQuery.trim() === '' && this.filterBias === 'all' && !this.filterOnlyRecorded) {
+                    this.totalSavedCount = data.meta.total;
+                }
+            } catch {
+                this.snapshotsError = 'Gagal memuat daftar level tersimpan. Muat ulang halaman jika berlanjut.';
+            } finally {
+                this.loadingSnapshots = false;
+            }
+        },
+
+        loadSnapshotIntoCalculator(snapshot) {
+            this.applyParameters({
+                spot: snapshot.spot_raw || snapshot.spot_price,
+                ivPercent: snapshot.iv_formatted || snapshot.iv_percent,
+                days: snapshot.days,
+                decimals: snapshot.decimals,
+                showExtremes: snapshot.show_extremes,
+            });
+            this.notify(`Parameter dimuat: ${snapshot.title}`);
+
+            if (typeof document !== 'undefined') {
+                const target = document.getElementById('parameters-heading');
+                const reduced = typeof window !== 'undefined'
+                    && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+                target?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+            }
+        },
+
+        confirmDeleteSnapshot(snapshot) {
+            this.snapshotPendingDelete = snapshot;
+            if (typeof window !== 'undefined') {
+                window.dispatchEvent(new CustomEvent('open-modal', { detail: 'delete-expected-move-snapshot' }));
+            }
+        },
+
+        async deleteConfirmedSnapshot() {
+            const target = this.snapshotPendingDelete;
+            if (!target || this.deletingSnapshotId) return false;
+
+            this.deletingSnapshotId = target.id;
+            try {
+                const response = await fetch(target.delete_url, {
+                    method: 'DELETE',
+                    headers: {
+                        Accept: 'application/json',
+                        'X-CSRF-TOKEN': getCsrfToken(),
+                    },
+                });
+
+                if (!response.ok) {
+                    throw new Error('Delete failed');
+                }
+
+                this.savedSnapshots = this.savedSnapshots.filter((item) => item.id !== target.id);
+                this.totalSavedCount = Math.max(0, this.totalSavedCount - 1);
+                this.snapshotPendingDelete = null;
+                if (typeof window !== 'undefined') {
+                    window.dispatchEvent(new CustomEvent('close-modal', { detail: 'delete-expected-move-snapshot' }));
+                }
+                this.notify(`Catatan "${target.title}" dihapus.`);
+                return true;
+            } catch {
+                this.notify('Gagal menghapus catatan level.', true);
+                return false;
+            } finally {
+                this.deletingSnapshotId = null;
+            }
+        },
+
         destroy() {
             clearInterval(this.clockTimer);
             clearTimeout(this.noticeTimer);
+            clearTimeout(this.searchDebounceTimer);
         },
 
         get levels() {
