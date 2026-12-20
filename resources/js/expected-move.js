@@ -235,7 +235,7 @@ export default function expectedMoveCalculator() {
         marketBiases: defaultMarketBiases,
         savedSnapshots: [],
         totalSavedCount: 0,
-        routes: { snapshotsIndex: '', snapshotsStore: '', goldHistory: '' },
+        routes: { snapshotsIndex: '', snapshotsStore: '', goldHistory: '', gvzImport: '' },
         todayDate: '',
 
         goldHistory: {
@@ -245,6 +245,7 @@ export default function expectedMoveCalculator() {
             gvz_stale: false,
             open_stale: false,
             open_history_stale: false,
+            gvz_imported_count: 0,
             selected: null,
             nearest_gvz: null,
             latest: null,
@@ -259,6 +260,9 @@ export default function expectedMoveCalculator() {
         goldHistoryOpen: false,
         loadingGoldHistory: false,
         goldHistoryError: '',
+        importingGvz: false,
+        gvzImportError: '',
+        gvzImportSuccess: '',
 
         searchQuery: '',
         filterBias: 'all',
@@ -802,6 +806,76 @@ export default function expectedMoveCalculator() {
                 this.ivPercent = String(ivPercent);
             }
             this.notify(label ? `Diterapkan ke kalkulator: ${label}` : 'Data XAU/USD diterapkan ke kalkulator.');
+        },
+
+        openImportGvzModal() {
+            this.gvzImportError = '';
+            if (this.$refs.gvzCsvInput) {
+                this.$refs.gvzCsvInput.value = '';
+            }
+            if (typeof window !== 'undefined') {
+                window.dispatchEvent(new CustomEvent('open-modal', { detail: 'import-gvz-csv' }));
+            }
+        },
+
+        async submitGvzCsv() {
+            const input = this.$refs.gvzCsvInput;
+            const file = input?.files?.[0];
+
+            if (!file) {
+                this.gvzImportError = 'Pilih file CSV GVZ terlebih dahulu.';
+                return false;
+            }
+            if (!this.routes.gvzImport || this.importingGvz) {
+                return false;
+            }
+
+            this.importingGvz = true;
+            this.gvzImportError = '';
+
+            const formData = new FormData();
+            formData.append('file', file);
+            if (this.goldDate) formData.append('date', this.goldDate);
+            if (this.goldFrom) formData.append('from', this.goldFrom);
+            if (this.goldTo) formData.append('to', this.goldTo);
+            if (this.goldOnlyOpen) formData.append('only_open', '1');
+
+            try {
+                const response = await fetch(this.routes.gvzImport, {
+                    method: 'POST',
+                    headers: {
+                        Accept: 'application/json',
+                        'X-CSRF-TOKEN': getCsrfToken(),
+                    },
+                    body: formData,
+                });
+
+                const data = await response.json().catch(() => ({}));
+
+                if (!response.ok) {
+                    this.gvzImportError = data.errors?.file?.[0] || data.message || 'Gagal mengimpor file CSV GVZ.';
+                    return false;
+                }
+
+                if (data.goldHistory) {
+                    this.applyGoldHistoryPayload(data.goldHistory);
+                }
+
+                this.gvzImportSuccess = data.message || 'Import CSV GVZ selesai.';
+                this.goldHistoryOpen = true;
+                if (input) input.value = '';
+
+                if (typeof window !== 'undefined') {
+                    window.dispatchEvent(new CustomEvent('close-modal', { detail: 'import-gvz-csv' }));
+                }
+                this.notify(this.gvzImportSuccess);
+                return true;
+            } catch {
+                this.gvzImportError = 'Koneksi terputus saat mengunggah CSV.';
+                return false;
+            } finally {
+                this.importingGvz = false;
+            }
         },
 
         confirmDeleteSnapshot(snapshot) {

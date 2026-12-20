@@ -3,10 +3,13 @@
 namespace App\Http\Controllers\TradingTool;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ImportGvzCsvRequest;
 use App\Models\ExpectedMoveLevel;
 use App\Models\ExpectedMoveSnapshot;
 use App\Services\GoldMarketService;
+use App\Services\GvzCsvImporter;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
@@ -67,6 +70,7 @@ class ExpectedMoveController extends Controller
                     'snapshotsIndex' => route('trading-tool.expected-move.snapshots.index'),
                     'snapshotsStore' => route('trading-tool.expected-move.snapshots.store'),
                     'goldHistory' => route('trading-tool.expected-move.gold-history'),
+                    'gvzImport' => route('trading-tool.expected-move.gvz-import'),
                 ],
                 'todayDate' => now()->format('Y-m-d'),
             ],
@@ -83,5 +87,40 @@ class ExpectedMoveController extends Controller
         );
 
         return response()->json($history);
+    }
+
+    public function importGvz(
+        ImportGvzCsvRequest $request,
+        GvzCsvImporter $importer,
+        GoldMarketService $goldMarket
+    ): JsonResponse|RedirectResponse {
+        $summary = $importer->import($request->file('file'));
+
+        $message = sprintf(
+            'Import CSV GVZ selesai: %d data baru ditambahkan, %d tanggal duplikat dilewati.',
+            $summary['inserted'],
+            $summary['skipped']
+        );
+
+        if ($summary['invalid'] > 0) {
+            $message .= sprintf(' (%d baris tidak valid diabaikan.)', $summary['invalid']);
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => $message,
+                'summary' => $summary,
+                'goldHistory' => $goldMarket->history(
+                    $request->input('date'),
+                    $request->input('from'),
+                    $request->input('to'),
+                    $request->boolean('only_open')
+                ),
+            ]);
+        }
+
+        return redirect()
+            ->route('trading-tool.expected-move.index')
+            ->with('success', $message);
     }
 }

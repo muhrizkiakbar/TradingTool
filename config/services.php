@@ -39,8 +39,6 @@ return [
         'gvz_url' => env('MARKET_GVZ_URL', 'https://cdn-api.cboe.com/api/global/us_indices/daily_prices/GVZ_History.csv'),
         'gvz_fallback_url' => env('MARKET_GVZ_FALLBACK_URL', 'https://query1.finance.yahoo.com/v8/finance/chart/%5EGVZ?interval=1d&range=2y'),
         'gold_open_url' => env('MARKET_GOLD_OPEN_URL', 'https://scanner.tradingview.com/symbol'),
-        'gold_open_history_url' => env('MARKET_GOLD_OPEN_HISTORY_URL', 'https://fapi.binance.com/fapi/v1/klines?symbol=XAUUSDT&interval=1d&limit=365'),
-        'gold_open_history_fallback_url' => env('MARKET_GOLD_OPEN_HISTORY_FALLBACK_URL', 'https://query1.finance.yahoo.com/v8/finance/chart/GC=F?interval=1d&range=1y'),
         'calendar_url' => env('MARKET_CALENDAR_URL', 'https://nfs.faireconomy.media/ff_calendar_thisweek.json'),
         'news_feeds' => [
             [

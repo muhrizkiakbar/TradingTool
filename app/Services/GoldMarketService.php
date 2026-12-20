@@ -2,9 +2,11 @@
 
 namespace App\Services;
 
+use App\Models\GvzHistory;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Schema;
 use Throwable;
 use UnexpectedValueException;
 
@@ -14,7 +16,7 @@ class GoldMarketService
 
     private const GVZ_SERIES_CACHE_KEY = 'market-intelligence.gold.gvz-series.v2';
 
-    private const OPEN_HISTORY_CACHE_KEY = 'open-history.v2';
+    private const OANDA_OPEN_SERIES_CACHE_KEY = 'market-intelligence.gold.oanda-open-series.v1';
 
     public function quotes(): array
     {
@@ -25,7 +27,7 @@ class GoldMarketService
     }
 
     /**
-     * Fetches GVZ and Daily Open XAU/USD history exclusively from configured external feeds.
+     * Combines imported/external GVZ history with OANDA:XAUUSD daily opens from TradingView.
      */
     public function history(
         ?string $date = null,
@@ -41,16 +43,29 @@ class GoldMarketService
         $cleanTo = $this->normalizeDate($to);
 
         $gvzSeriesResult = $this->gvzSeries($timezone);
-        $openSeriesResult = $this->openHistorySeries($timezone);
+        $openSeriesResult = $this->oandaOpenSeries($timezone);
+        $importedGvz = $this->importedGvzSeries($cleanFrom, $cleanTo, $cleanDate);
 
         $gvzSeries = $gvzSeriesResult['quote'] ?? [];
+        $gvzSources = [];
+        foreach (array_keys($gvzSeries) as $d) {
+            $gvzSources[$d] = 'Eksternal';
+        }
         $openSeries = $openSeriesResult['quote'] ?? [];
 
         // Ensure the latest quotes from quotes() are always represented in the merged timeline.
         if (isset($quotes['gvz']['quote']['value'], $quotes['gvz']['quote']['as_of'])) {
             $gvzDate = $quotes['gvz']['quote']['as_of']->format('Y-m-d');
             $gvzSeries[$gvzDate] = (float) $quotes['gvz']['quote']['value'];
+            $gvzSources[$gvzDate] = 'Eksternal';
         }
+
+        // Imported CSV rows take precedence for dates stored in gvz_histories.
+        foreach ($importedGvz['rows'] as $d => $val) {
+            $gvzSeries[$d] = $val;
+            $gvzSources[$d] = 'CSV';
+        }
+
         if (isset($quotes['open']['quote']['value'], $quotes['open']['quote']['as_of'])) {
             $openAt = $quotes['open']['quote']['as_of'];
             $openDate = $openAt->setTimezone($timezone)->format('Y-m-d');
@@ -71,6 +86,7 @@ class GoldMarketService
             $mergedByDate[$d] = $this->formatHistoryRow(
                 $d,
                 $gvzSeries[$d] ?? null,
+                $gvzSources[$d] ?? null,
                 $openSeries[$d] ?? null,
                 $timezone
             );
@@ -112,6 +128,7 @@ class GoldMarketService
             'gvz_stale' => (bool) ($quotes['gvz']['stale'] ?? false) || (bool) ($gvzSeriesResult['stale'] ?? false),
             'open_stale' => (bool) ($quotes['open']['stale'] ?? false),
             'open_history_stale' => (bool) ($openSeriesResult['stale'] ?? false),
+            'gvz_imported_count' => $importedGvz['count'],
             'selected' => $selectedRecord,
             'nearest_gvz' => $nearestGvz,
             'latest' => $this->formatLatestSummary($quotes, $timezone),
@@ -186,25 +203,29 @@ class GoldMarketService
         return ['quote' => is_array($lastKnown) ? $lastKnown : [], 'stale' => is_array($lastKnown)];
     }
 
-    private function openHistorySeries(string $timezone): array
+    private function oandaOpenSeries(string $timezone): array
     {
-        return $this->cached(self::OPEN_HISTORY_CACHE_KEY, function () use ($timezone): array {
-            $primaryUrl = trim((string) config('services.market_intelligence.gold_open_history_url', ''));
-            if ($primaryUrl !== '') {
-                try {
-                    return $this->fetchBinanceKlines($primaryUrl, $timezone);
-                } catch (Throwable $exception) {
-                    report($exception);
-                }
-            }
+        if (($cached = Cache::get(self::OANDA_OPEN_SERIES_CACHE_KEY)) !== null) {
+            return $cached;
+        }
 
-            $fallbackUrl = trim((string) config('services.market_intelligence.gold_open_history_fallback_url', ''));
-            if ($fallbackUrl !== '') {
-                return $this->fetchYahooOpenSeries($fallbackUrl, $timezone);
-            }
+        // Fetch directly so a pre-existing single-quote cache in open.v1 still populates OANDA[1..2] bars.
+        try {
+            $latest = $this->dailyOpen($timezone);
+            $ttl = now()->addMinutes(max(1, (int) config('services.market_intelligence.cache_minutes', 10)));
+            Cache::put('market-intelligence.gold.open.v1.last-known', $latest, now()->addDays(7));
+            Cache::put('market-intelligence.gold.open.v1', ['quote' => $latest, 'stale' => false], $ttl);
 
-            throw new UnexpectedValueException('No external XAU/USD daily history URL configured.');
-        });
+            if (($populated = Cache::get(self::OANDA_OPEN_SERIES_CACHE_KEY)) !== null) {
+                return $populated;
+            }
+        } catch (Throwable $exception) {
+            report($exception);
+        }
+
+        $lastKnown = Cache::get(self::OANDA_OPEN_SERIES_CACHE_KEY.'.last-known');
+
+        return ['quote' => is_array($lastKnown) ? $lastKnown : [], 'stale' => is_array($lastKnown)];
     }
 
     private function gvzClose(): array
@@ -257,13 +278,15 @@ class GoldMarketService
         return $latest;
     }
 
-    private function dailyOpen(): array
+    private function dailyOpen(?string $timezone = null): array
     {
-        // The scanner's unqualified open and time fields describe the same daily bar.
+        $tz = $timezone ?? (string) config('services.market_intelligence.timezone', 'Asia/Makassar');
+
+        // TradingView's /symbol scanner returns today's bar plus up to two previous daily bars (open[1], open[2]).
         $bar = Http::timeout(config('services.market_intelligence.timeout_seconds', 8))->acceptJson()
             ->get(config('services.market_intelligence.gold_open_url'), [
                 'symbol' => 'OANDA:XAUUSD',
-                'fields' => 'name,exchange,currency,open,time',
+                'fields' => 'name,exchange,currency,open,time,open[1],time[1],open[2],time[2]',
             ])->throw()->json();
         $time = $bar['time'] ?? null;
         if (($bar['name'] ?? null) !== 'XAUUSD' || ($bar['exchange'] ?? null) !== 'OANDA'
@@ -272,63 +295,33 @@ class GoldMarketService
             throw new UnexpectedValueException('Missing or invalid OANDA:XAUUSD daily bar.');
         }
 
-        return ['value' => (float) $bar['open'], 'as_of' => CarbonImmutable::createFromTimestampUTC($time)];
-    }
-
-    private function fetchBinanceKlines(string $url, string $timezone): array
-    {
-        $klines = Http::timeout(config('services.market_intelligence.timeout_seconds', 8))
-            ->acceptJson()
-            ->withUserAgent('TradingTool/1.0')
-            ->get($url)
-            ->throw()
-            ->json();
-
-        if (! is_array($klines) || $klines === []) {
-            throw new UnexpectedValueException('Empty Binance XAUUSDT klines.');
-        }
-
+        $latest = ['value' => (float) $bar['open'], 'as_of' => CarbonImmutable::createFromTimestampUTC($time)];
         $series = [];
-        foreach ($klines as $kline) {
-            if (! is_array($kline) || ! isset($kline[0], $kline[1]) || ! is_numeric($kline[0]) || ! $this->positive($kline[1])) {
+
+        foreach ([['open', 'time'], ['open[1]', 'time[1]'], ['open[2]', 'time[2]']] as [$openField, $timeField]) {
+            $barOpen = $bar[$openField] ?? null;
+            $barTime = $bar[$timeField] ?? null;
+            if (! $this->positive($barOpen) || ! is_int($barTime) || $barTime <= 0 || $barTime > now()->timestamp) {
                 continue;
             }
 
-            $dt = CarbonImmutable::createFromTimestampUTC((int) floor(((float) $kline[0]) / 1000));
-            $dateStr = $dt->setTimezone($timezone)->format('Y-m-d');
+            $dt = CarbonImmutable::createFromTimestampUTC($barTime);
+            $dateStr = $dt->setTimezone($tz)->format('Y-m-d');
             $series[$dateStr] = [
-                'open' => (float) $kline[1],
+                'open' => (float) $barOpen,
                 'open_at' => $dt,
-                'source' => 'Binance XAUUSDT',
+                'source' => 'OANDA',
             ];
         }
 
-        if ($series === []) {
-            throw new UnexpectedValueException('No valid XAUUSDT daily open bars in Binance response.');
+        if ($series !== []) {
+            ksort($series, SORT_STRING);
+            $ttl = now()->addMinutes(max(1, (int) config('services.market_intelligence.cache_minutes', 10)));
+            Cache::put(self::OANDA_OPEN_SERIES_CACHE_KEY.'.last-known', $series, now()->addDays(7));
+            Cache::put(self::OANDA_OPEN_SERIES_CACHE_KEY, ['quote' => $series, 'stale' => false], $ttl);
         }
 
-        ksort($series, SORT_STRING);
-        if (count($series) > self::MAX_HISTORY_DAYS) {
-            $series = array_slice($series, -self::MAX_HISTORY_DAYS, null, true);
-        }
-
-        return $series;
-    }
-
-    private function fetchYahooOpenSeries(string $url, string $timezone): array
-    {
-        $raw = $this->fetchYahooSeries($url, $timezone, 'open');
-        $series = [];
-
-        foreach ($raw as $dateStr => $openVal) {
-            $series[$dateStr] = [
-                'open' => $openVal,
-                'open_at' => null,
-                'source' => 'Yahoo GC=F',
-            ];
-        }
-
-        return $series;
+        return $latest;
     }
 
     /**
@@ -375,7 +368,55 @@ class GoldMarketService
         return $series;
     }
 
-    private function formatHistoryRow(string $date, ?float $gvz, ?array $openEntry, string $timezone): array
+    /**
+     * @return array{rows: array<string, float>, count: int}
+     */
+    private function importedGvzSeries(?string $from, ?string $to, ?string $selectedDate): array
+    {
+        try {
+            if (! Schema::hasTable('gvz_histories')) {
+                return ['rows' => [], 'count' => 0];
+            }
+
+            $totalCount = GvzHistory::query()->count();
+            if ($totalCount === 0) {
+                return ['rows' => [], 'count' => 0];
+            }
+
+            $query = GvzHistory::query()->orderByDesc('market_date');
+            if ($from !== null) {
+                $query->whereDate('market_date', '>=', $from);
+            }
+            if ($to !== null) {
+                $query->whereDate('market_date', '<=', $to);
+            }
+
+            $rows = [];
+            foreach ($query->limit(self::MAX_HISTORY_DAYS)->get() as $item) {
+                $rows[$item->market_date->format('Y-m-d')] = (float) $item->gvz_value;
+            }
+
+            if ($selectedDate !== null && ! isset($rows[$selectedDate])) {
+                $extra = GvzHistory::query()
+                    ->whereDate('market_date', '<=', $selectedDate)
+                    ->orderByDesc('market_date')
+                    ->limit(2)
+                    ->get();
+
+                foreach ($extra as $item) {
+                    $rows[$item->market_date->format('Y-m-d')] = (float) $item->gvz_value;
+                }
+            }
+
+            return ['rows' => $rows, 'count' => $totalCount];
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return ['rows' => [], 'count' => 0];
+        }
+    }
+
+    private function formatHistoryRow(string $date, ?float $gvz, ?string $gvzSource, ?array $openEntry, string $timezone): array
     {
         $dateObj = CarbonImmutable::createFromFormat('!Y-m-d', $date, $timezone);
         $open = $openEntry['open'] ?? null;
@@ -390,6 +431,7 @@ class GoldMarketService
             'gvz_value' => $gvz,
             'gvz_formatted' => $gvz !== null ? number_format($gvz, 2, ',', '.') : null,
             'gvz_raw' => $gvz !== null ? $this->trimZeros(number_format($gvz, 4, '.', '')) : null,
+            'gvz_source' => $gvz !== null ? $gvzSource : null,
             'gvz_as_of' => $gvz !== null ? $date : null,
             'gvz_as_of_display' => $gvz !== null ? $dateDisplay : null,
             'daily_open' => $open,

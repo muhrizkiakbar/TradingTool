@@ -57,7 +57,7 @@
                 <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
                     <div>
                         <h2 id="em-gold-history-heading" class="text-lg font-bold text-slate-900">Acuan Emas: GVZ &amp; Daily Open XAU/USD</h2>
-                        <p class="mt-1 text-sm text-slate-500">Data eksternal Cboe GVZ / Yahoo ^GVZ dan XAU/USD harian (OANDA / Binance XAUUSDT / Yahoo GC=F) dengan filter tanggal.</p>
+                        <p class="mt-1 text-sm text-slate-500">Riwayat GVZ (Cboe / Yahoo ^GVZ / import CSV) dan Daily Open OANDA:XAUUSD via TradingView dengan filter tanggal.</p>
                     </div>
                     <div class="flex flex-wrap items-end gap-2">
                         <div>
@@ -82,6 +82,10 @@
                         <button type="button" @click="resetGoldDateFilters()" :disabled="loadingGoldHistory" class="ui-button ui-button--secondary">
                             Terbaru
                         </button>
+                        <button type="button" @click="openImportGvzModal()" class="ui-button ui-button--secondary">
+                            <x-icon name="plus" class="h-4 w-4 text-teal-700" />
+                            <span>Import CSV GVZ</span>
+                        </button>
                         <button type="button" @click="goldHistoryOpen = !goldHistoryOpen" :aria-expanded="goldHistoryOpen" class="ui-button ui-button--secondary">
                             <x-icon name="calendar" class="h-4 w-4 text-teal-700" />
                             <span>Riwayat (<span x-text="goldHistory.total_records ?? 0"></span>)</span>
@@ -89,13 +93,17 @@
                     </div>
                 </div>
 
+                <p x-cloak x-show="gvzImportSuccess" x-text="gvzImportSuccess" role="status" class="form-status"></p>
                 <p x-cloak x-show="goldHistoryError" x-text="goldHistoryError" role="alert" class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800"></p>
 
                 <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
                     <article class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <h3 class="text-sm font-bold text-slate-900">GVZ <span class="font-medium text-slate-500">· Volatilitas emas</span></h3>
-                            <span x-cloak x-show="goldHistory.gvz_stale" class="rounded border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">Tersimpan</span>
+                            <div class="flex items-center gap-1.5">
+                                <span x-cloak x-show="activeGoldGvz?.gvz_source === 'CSV'" class="rounded border border-teal-200 bg-teal-50 px-2 py-0.5 text-[11px] font-semibold text-teal-800">CSV</span>
+                                <span x-cloak x-show="goldHistory.gvz_stale" class="rounded border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">Tersimpan</span>
+                            </div>
                         </div>
                         <template x-if="activeGoldGvz">
                             <div>
@@ -137,7 +145,7 @@
                             </div>
                         </template>
                         <template x-if="!activeGoldOpen">
-                            <p class="text-sm text-slate-600">Daily open tidak tersedia dari sumber eksternal untuk tanggal ini (misalnya hari libur/akhir pekan).</p>
+                            <p class="text-sm text-slate-600">Daily open OANDA:XAUUSD belum tersedia untuk tanggal ini (feed TradingView hanya menyertakan hingga 3 hari bursa terbaru).</p>
                         </template>
                         <div class="pt-1">
                             <button
@@ -218,7 +226,10 @@
                                                 <span x-text="row.date"></span>
                                                 <span class="ml-1 font-sans font-normal text-slate-500" x-text="'(' + row.date_display + ')'"></span>
                                             </th>
-                                            <td class="whitespace-nowrap px-4 py-2.5 font-mono text-sm font-bold text-slate-900" x-text="row.gvz_formatted ? row.gvz_formatted + '%' : '—'"></td>
+                                            <td class="whitespace-nowrap px-4 py-2.5 font-mono text-sm font-bold text-slate-900">
+                                                <span x-text="row.gvz_formatted ? row.gvz_formatted + '%' : '—'"></span>
+                                                <span x-show="row.gvz_source === 'CSV'" class="ml-1.5 rounded border border-teal-200 bg-teal-50 px-1.5 py-0.5 font-sans text-[10px] font-semibold text-teal-800">CSV</span>
+                                            </td>
                                             <td class="whitespace-nowrap px-4 py-2.5 font-mono text-sm font-bold text-slate-900" x-text="row.daily_open_formatted || '—'"></td>
                                             <td class="whitespace-nowrap px-4 py-2.5 text-xs text-slate-600" x-text="row.open_at_display || '—'"></td>
                                             <td class="whitespace-nowrap px-4 py-2 text-right">
@@ -753,6 +764,43 @@
                     <button type="submit" :disabled="savingSnapshot || !result" class="ui-button ui-button--primary">
                         <x-icon name="bookmark" class="h-4 w-4" />
                         <span x-text="savingSnapshot ? 'Menyimpan...' : 'Simpan ke Riwayat'"></span>
+                    </button>
+                </div>
+            </form>
+        </x-modal>
+
+        {{-- IMPORT GVZ CSV MODAL --}}
+        <x-modal name="import-gvz-csv" focusable maxWidth="md">
+            <form method="POST" action="{{ route('trading-tool.expected-move.gvz-import') }}" enctype="multipart/form-data" @submit.prevent="submitGvzCsv()" class="space-y-5 p-6">
+                @csrf
+                <div class="border-b border-slate-100 pb-4">
+                    <h2 class="text-lg font-bold text-slate-900">Import CSV Riwayat GVZ</h2>
+                    <p class="mt-1 text-sm text-slate-500">Data baru disimpan ke database lokal; tanggal yang sudah ada otomatis dilewati tanpa duplikat.</p>
+                </div>
+
+                <div x-cloak x-show="gvzImportError" role="alert" class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800" x-text="gvzImportError"></div>
+
+                <div>
+                    <label for="em-gvz-csv-file" class="form-label">Pilih file CSV</label>
+                    <input
+                        id="em-gvz-csv-file"
+                        x-ref="gvzCsvInput"
+                        name="file"
+                        type="file"
+                        accept=".csv,text/csv,text/plain"
+                        required
+                        class="mt-2 block w-full rounded-xl border border-slate-300 bg-white p-2 text-sm text-slate-700 file:mr-3 file:rounded-lg file:border-0 file:bg-teal-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-teal-800 hover:file:bg-teal-100"
+                    >
+                    <p class="mt-2 text-xs leading-relaxed text-slate-500">
+                        Mendukung format Cboe tanpa atau dengan header (<code class="rounded bg-slate-100 px-1 text-slate-800">12/02/2026,28.260000</code> atau <code class="rounded bg-slate-100 px-1 text-slate-800">DATE,GVZ</code>) maupun export TradingView (<code class="rounded bg-slate-100 px-1 text-slate-800">time,...,close</code>). Maksimal 5 MB.
+                    </p>
+                </div>
+
+                <div class="flex flex-wrap justify-end gap-3 border-t border-slate-100 pt-4">
+                    <button type="button" @click="$dispatch('close-modal', 'import-gvz-csv')" class="ui-button ui-button--secondary">Batal</button>
+                    <button type="submit" :disabled="importingGvz" class="ui-button ui-button--primary">
+                        <x-icon name="plus" class="h-4 w-4" />
+                        <span x-text="importingGvz ? 'Mengimpor...' : 'Import CSV'"></span>
                     </button>
                 </div>
             </form>
