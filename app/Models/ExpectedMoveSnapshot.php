@@ -132,6 +132,7 @@ class ExpectedMoveSnapshot extends Model
         return [
             'id' => $this->id,
             'title' => $this->title,
+            'symbol' => $this->symbol,
             'spot' => $this->trimDecimalZeros($this->spot_price),
             'ivPercent' => $this->trimDecimalZeros($this->iv_percent),
             'days' => (string) $this->days,

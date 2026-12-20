@@ -55,6 +55,82 @@ export function countRecordedDrafts(drafts, levels) {
     }, 0);
 }
 
+const DEFAULT_SYMBOL_PRESETS = ['XAU/USD', 'XAG/USD', 'EUR/USD', 'GBP/USD', 'USD/JPY', 'EUR/JPY', 'BTC/USD', 'NAS100'];
+const FIAT_CURRENCIES = new Set(['USD', 'EUR', 'GBP', 'AUD', 'NZD', 'CAD', 'CHF', 'JPY', 'SGD', 'HKD', 'CNH']);
+
+export function isGoldSymbol(symbol = 'XAU/USD') {
+    const normalized = String(symbol || '')
+        .trim()
+        .toUpperCase()
+        .replace(/[/\-\s]/g, '');
+
+    return normalized === 'XAUUSD' || normalized === 'GOLD' || normalized.startsWith('XAU');
+}
+
+export function resolveInstrumentSpec(symbol = 'XAU/USD') {
+    const normalized = String(symbol || 'XAU/USD')
+        .trim()
+        .toUpperCase()
+        .replace(/[/\-\s]/g, '');
+
+    if (isGoldSymbol(normalized)) {
+        return {
+            isGold: true,
+            ivLabel: 'GVZ',
+            pipSize: 0.1,
+            unitPlural: 'pips',
+            pipNote: '1 pip = 0,10',
+            defaultDecimals: 2,
+        };
+    }
+
+    if (normalized === 'XAGUSD' || normalized === 'SILVER' || normalized.startsWith('XAG')) {
+        return {
+            isGold: false,
+            ivLabel: 'IV',
+            pipSize: 0.01,
+            unitPlural: 'pips',
+            pipNote: '1 pip = 0,01',
+            defaultDecimals: 3,
+        };
+    }
+
+    if (normalized.length === 6) {
+        const base = normalized.slice(0, 3);
+        const quote = normalized.slice(3, 6);
+        if (FIAT_CURRENCIES.has(base) && FIAT_CURRENCIES.has(quote)) {
+            if (quote === 'JPY') {
+                return {
+                    isGold: false,
+                    ivLabel: 'IV',
+                    pipSize: 0.01,
+                    unitPlural: 'pips',
+                    pipNote: '1 pip = 0,01',
+                    defaultDecimals: 3,
+                };
+            }
+
+            return {
+                isGold: false,
+                ivLabel: 'IV',
+                pipSize: 0.0001,
+                unitPlural: 'pips',
+                pipNote: '1 pip = 0,0001',
+                defaultDecimals: 5,
+            };
+        }
+    }
+
+    return {
+        isGold: false,
+        ivLabel: 'IV',
+        pipSize: 1,
+        unitPlural: 'poin',
+        pipNote: '1 poin = 1,00',
+        defaultDecimals: 2,
+    };
+}
+
 export function suggestSnapshotTitle({ symbol = 'XAU/USD', days = '1', spot = '', sessionDate = '' }) {
     const cleanSymbol = (symbol || 'XAU/USD').trim().toUpperCase();
     const numericDays = Number(days);
@@ -139,6 +215,9 @@ function readBootstrapData() {
 
 export default function expectedMoveCalculator() {
     return {
+        symbol: 'XAU/USD',
+        lastSyncedSymbol: 'XAU/USD',
+        symbolPresets: DEFAULT_SYMBOL_PRESETS,
         spot: '3785.665',
         ivPercent: '30.59',
         days: '1',
@@ -200,6 +279,9 @@ export default function expectedMoveCalculator() {
             if (bootstrap.marketBiases) {
                 this.marketBiases = bootstrap.marketBiases;
             }
+            if (Array.isArray(bootstrap.symbolPresets) && bootstrap.symbolPresets.length > 0) {
+                this.symbolPresets = bootstrap.symbolPresets;
+            }
             if (bootstrap.routes) {
                 this.routes = bootstrap.routes;
             }
@@ -249,6 +331,14 @@ export default function expectedMoveCalculator() {
             return copied;
         },
 
+        get activeSymbol() {
+            return (this.symbol || 'XAU/USD').trim().toUpperCase();
+        },
+
+        get instrumentSpec() {
+            return resolveInstrumentSpec(this.activeSymbol);
+        },
+
         get errors() {
             return validateExpectedMove(this);
         },
@@ -258,11 +348,25 @@ export default function expectedMoveCalculator() {
         },
 
         get regime() {
-            if (this.errors.ivPercent) return { key: 'invalid', label: 'Isi nilai GVZ', hint: 'Masukkan implied volatility tahunan untuk melihat rezim volatilitas.' };
+            const ivLabel = this.instrumentSpec.ivLabel;
+            if (this.errors.ivPercent) {
+                return {
+                    key: 'invalid',
+                    label: `Isi nilai ${ivLabel}`,
+                    hint: 'Masukkan implied volatility tahunan untuk melihat rezim volatilitas.',
+                };
+            }
+
             const iv = Number(this.ivPercent);
-            if (iv < 14) return { key: 'low', label: 'Volatilitas rendah', hint: 'GVZ < 14%: estimasi rentang lebih sempit. Tetap tunggu konfirmasi harga; volatilitas rendah bukan jaminan pantulan.' };
-            if (iv <= 19) return { key: 'normal', label: 'Volatilitas normal', hint: 'GVZ 14–19%: gunakan level sebagai referensi bersama struktur harga dan volume, bukan sinyal entry otomatis.' };
-            return { key: 'high', label: 'Volatilitas tinggi', hint: 'GVZ > 19%: estimasi rentang lebih lebar. Perhatikan risiko lonjakan harga dan sesuaikan ukuran posisi.' };
+            if (this.instrumentSpec.isGold) {
+                if (iv < 14) return { key: 'low', label: 'Volatilitas rendah', hint: 'GVZ < 14%: estimasi rentang lebih sempit. Tetap tunggu konfirmasi harga; volatilitas rendah bukan jaminan pantulan.' };
+                if (iv <= 19) return { key: 'normal', label: 'Volatilitas normal', hint: 'GVZ 14–19%: gunakan level sebagai referensi bersama struktur harga dan volume, bukan sinyal entry otomatis.' };
+                return { key: 'high', label: 'Volatilitas tinggi', hint: 'GVZ > 19%: estimasi rentang lebih lebar. Perhatikan risiko lonjakan harga dan sesuaikan ukuran posisi.' };
+            }
+
+            if (iv < 14) return { key: 'low', label: 'Volatilitas rendah', hint: 'IV < 14%: rentang harga relatif sempit (umum pada mayor FX). Tetap tunggu konfirmasi struktur harga.' };
+            if (iv <= 19) return { key: 'normal', label: 'Volatilitas normal', hint: 'IV 14–19%: volatilitas menengah. Gunakan level sebagai area referensi bersama struktur harga dan volume.' };
+            return { key: 'high', label: 'Volatilitas tinggi', hint: 'IV > 19%: estimasi rentang lebih lebar (umum pada komoditas, indeks, atau kripto). Sesuaikan ukuran posisi.' };
         },
 
         get exportCsv() {
@@ -271,7 +375,9 @@ export default function expectedMoveCalculator() {
 
         get exportText() {
             if (!this.result) return '';
-            const header = `XAU/USD Market Maker Level (T=${this.days} hari | Anchor: ${this.spot} | GVZ: ${this.ivPercent}%)`;
+            const sym = this.activeSymbol;
+            const ivLabel = this.instrumentSpec.ivLabel;
+            const header = `${sym} Market Maker Level (T=${this.days} hari | Anchor: ${this.spot} | ${ivLabel}: ${this.ivPercent}%)`;
             return header + '\nRumus: S × (IV / 100) × √(T / 365)\n'
                 + this.levels.map((level) => `${level.label} (${level.sigma}): ${level.rawPrice}`).join('\n');
         },
@@ -281,15 +387,47 @@ export default function expectedMoveCalculator() {
             return value.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
         },
 
+        updateSymbol(value) {
+            const prevDefault = resolveInstrumentSpec(this.lastSyncedSymbol || this.symbol).defaultDecimals;
+            this.symbol = value;
+            const clean = this.activeSymbol;
+            this.saveForm.symbol = clean;
+            this.lastSyncedSymbol = clean;
+            const nextDefault = resolveInstrumentSpec(clean).defaultDecimals;
+            if (this.decimals === prevDefault && nextDefault !== prevDefault) {
+                this.decimals = nextDefault;
+            }
+        },
+
+        selectSymbolPreset(preset) {
+            const clean = String(preset || 'XAU/USD').trim().toUpperCase();
+            this.symbol = clean;
+            this.saveForm.symbol = clean;
+            this.lastSyncedSymbol = clean;
+            this.decimals = resolveInstrumentSpec(clean).defaultDecimals;
+        },
+
         applyParameters(params) {
+            if (params.symbol) {
+                const clean = String(params.symbol).trim().toUpperCase();
+                if (clean) {
+                    this.symbol = clean;
+                    this.saveForm.symbol = clean;
+                    this.lastSyncedSymbol = clean;
+                }
+            }
             this.spot = String(params.spot);
             this.ivPercent = String(params.ivPercent);
             this.days = String(params.days);
-            this.decimals = Number(params.decimals) === 3 ? 3 : 2;
+            const parsedDecimals = Number(params.decimals);
+            this.decimals = [2, 3, 4, 5].includes(parsedDecimals) ? parsedDecimals : 2;
             this.showExtremes = Boolean(params.showExtremes);
         },
 
         resetSample() {
+            this.symbol = 'XAU/USD';
+            this.saveForm.symbol = 'XAU/USD';
+            this.lastSyncedSymbol = 'XAU/USD';
             this.spot = '3785.665';
             this.ivPercent = '30.59';
             this.days = '1';
@@ -339,12 +477,20 @@ export default function expectedMoveCalculator() {
             this.saveError = '';
             this.saveFieldErrors = {};
 
+            if (this.saveForm.symbol === this.lastSyncedSymbol && this.activeSymbol !== this.lastSyncedSymbol) {
+                this.saveForm.symbol = this.activeSymbol;
+                this.lastSyncedSymbol = this.activeSymbol;
+            } else if (!this.saveForm.symbol?.trim()) {
+                this.saveForm.symbol = this.activeSymbol;
+                this.lastSyncedSymbol = this.activeSymbol;
+            }
+
             if (!this.saveForm.session_date && this.todayDate) {
                 this.saveForm.session_date = this.todayDate;
             }
             if (!this.saveForm.title.trim()) {
                 this.saveForm.title = suggestSnapshotTitle({
-                    symbol: this.saveForm.symbol || 'XAU/USD',
+                    symbol: this.saveForm.symbol || this.activeSymbol,
                     days: this.days,
                     spot: this.spot,
                     sessionDate: this.saveForm.session_date,
@@ -363,9 +509,11 @@ export default function expectedMoveCalculator() {
             this.saveError = '';
             this.saveFieldErrors = {};
 
+            const submittedSymbol = (this.saveForm.symbol || this.activeSymbol).trim().toUpperCase();
+
             const payload = {
                 title: this.saveForm.title,
-                symbol: this.saveForm.symbol || 'XAU/USD',
+                symbol: submittedSymbol,
                 session_date: this.saveForm.session_date || null,
                 market_bias: this.saveForm.market_bias || 'neutral',
                 notes: this.saveForm.notes || null,
@@ -412,6 +560,9 @@ export default function expectedMoveCalculator() {
                     this.totalSavedCount += 1;
                 }
 
+                this.symbol = submittedSymbol;
+                this.saveForm.symbol = submittedSymbol;
+                this.lastSyncedSymbol = submittedSymbol;
                 this.saveForm.title = '';
                 this.saveForm.notes = '';
                 this.saveForm.market_bias = 'neutral';
@@ -480,12 +631,14 @@ export default function expectedMoveCalculator() {
 
         loadSnapshotIntoCalculator(snapshot) {
             this.applyParameters({
+                symbol: snapshot.symbol,
                 spot: snapshot.spot_raw || snapshot.spot_price,
                 ivPercent: snapshot.iv_formatted || snapshot.iv_percent,
                 days: snapshot.days,
                 decimals: snapshot.decimals,
                 showExtremes: snapshot.show_extremes,
             });
+            this.saveForm.title = '';
             this.notify(`Parameter dimuat: ${snapshot.title}`);
 
             if (typeof document !== 'undefined') {

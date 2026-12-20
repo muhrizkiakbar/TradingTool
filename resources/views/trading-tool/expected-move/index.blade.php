@@ -1,13 +1,19 @@
 <x-app-layout>
     <x-slot name="header">
         <div>
-            <h1 class="text-xl font-bold leading-tight text-gray-800">Market Maker Level XAU/USD</h1>
-            <p class="mt-1 text-sm text-gray-500">Estimasi rentang harga dari implied volatility, dengan grid 12,5% hingga ±200%.</p>
+            <h1 class="text-xl font-bold leading-tight text-gray-800">Market Maker Level</h1>
+            <p class="mt-1 text-sm text-gray-500">Proyeksi rentang harga dari implied volatility tahunan untuk berbagai instrumen, dengan grid 12,5% hingga ±200%.</p>
         </div>
     </x-slot>
 
     <div x-data="expectedMove" class="workspace-page">
         <script type="application/json" id="em-bootstrap">@json($initialCalculatorData)</script>
+
+        <datalist id="em-symbol-presets">
+            @foreach ($initialCalculatorData['symbolPresets'] as $preset)
+                <option value="{{ $preset }}"></option>
+            @endforeach
+        </datalist>
 
         <datalist id="em-session-presets">
             <option value="Asia"></option>
@@ -42,7 +48,7 @@
                         <x-icon name="bookmark" class="h-4 w-4 text-teal-700" />
                         <span>Tersimpan (<span x-text="totalSavedCount">{{ $initialCalculatorData['totalSavedCount'] }}</span>)</span>
                     </a>
-                    <button type="button" @click="resetSample(); notify('Contoh data dimuat: Anchor 3785.665, GVZ 30.59%.')" class="ui-button ui-button--secondary">Muat contoh data</button>
+                    <button type="button" @click="resetSample(); notify('Contoh XAU/USD dimuat: Anchor 3785.665, GVZ 30.59%.')" class="ui-button ui-button--secondary">Muat contoh data</button>
                 </div>
             </div>
 
@@ -50,26 +56,39 @@
                 <div class="min-w-0 space-y-6">
                     <section aria-labelledby="parameters-heading" class="workspace-panel">
                         <h2 id="parameters-heading" class="text-lg font-bold text-gray-900">Parameter Pasar</h2>
-                        <p class="mt-1 text-sm text-gray-500">Masukkan harga anchor dan IV tahunan dari GVZ.</p>
+                        <p class="mt-1 text-sm text-gray-500">Pilih instrumen, lalu masukkan harga anchor dan implied volatility tahunan.</p>
 
                         <form @submit.prevent class="mt-5 space-y-5" novalidate>
                             <div>
-                                <label for="em-spot" class="block text-sm font-semibold text-gray-700">Harga Anchor / Daily Open (S)</label>
-                                <div class="relative mt-2">
-                                    <span aria-hidden="true" class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-gray-500">$</span>
-                                    <input id="em-spot" x-model="spot" type="number" inputmode="decimal" min="0" step="any" value="3785.665" required aria-describedby="em-spot-help em-spot-error" :aria-invalid="!!errors.spot" class="w-full rounded-xl border-gray-300 pl-8 font-mono shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                                <label for="em-symbol" class="block text-sm font-semibold text-gray-700">Instrumen / Simbol</label>
+                                <input id="em-symbol" :value="symbol" @input="updateSymbol($event.target.value)" type="text" list="em-symbol-presets" maxlength="30" placeholder="XAU/USD" aria-describedby="em-symbol-help" class="mt-2 w-full rounded-xl border-gray-300 font-mono uppercase shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                                <div class="mt-2 flex flex-wrap gap-2" role="group" aria-label="Pilih cepat instrumen">
+                                    <template x-for="preset in symbolPresets" :key="preset">
+                                        <button type="button" @click="selectSymbolPreset(preset)" :aria-pressed="activeSymbol === preset" :class="activeSymbol === preset ? 'border-teal-700 bg-teal-50 text-teal-800' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'" class="min-h-11 whitespace-nowrap rounded-lg border px-2.5 py-2 font-mono text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600" x-text="preset"></button>
+                                    </template>
                                 </div>
+                                <p id="em-symbol-help" class="mt-2 text-xs leading-relaxed text-gray-500">Ketik simbol apa saja (XAU/USD, EUR/USD, EUR/JPY, BTC/USD, atau NAS100). Memilih preset akan menyesuaikan presisi desimal standarnya.</p>
+                            </div>
+
+                            <div>
+                                <div class="flex items-center justify-between gap-2">
+                                    <label for="em-spot" class="block text-sm font-semibold text-gray-700">Harga Anchor / Daily Open (S)</label>
+                                    <span x-text="activeSymbol" class="rounded border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-600">XAU/USD</span>
+                                </div>
+                                <input id="em-spot" x-model="spot" type="number" inputmode="decimal" min="0" step="any" value="3785.665" required aria-describedby="em-spot-help em-spot-error" :aria-invalid="!!errors.spot" class="mt-2 w-full rounded-xl border-gray-300 font-mono shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
                                 <p id="em-spot-help" class="mt-2 text-xs leading-relaxed text-gray-500">Gunakan Daily Open atau Weekly Open sesuai feed broker. Masukkan desimal dengan titik, tanpa pemisah ribuan.</p>
                                 <p id="em-spot-error" x-cloak x-show="errors.spot" x-text="errors.spot" class="mt-2 text-xs font-medium text-red-600"></p>
                             </div>
 
                             <div>
-                                <label for="em-iv" class="block text-sm font-semibold text-gray-700">Implied Volatility / CBOE:GVZ (%)</label>
+                                <label for="em-iv" class="block text-sm font-semibold text-gray-700">
+                                    <span x-text="instrumentSpec.isGold ? 'Implied Volatility / CBOE:GVZ (%)' : 'Implied Volatility Tahunan (%)'">Implied Volatility / CBOE:GVZ (%)</span>
+                                </label>
                                 <div class="relative mt-2">
                                     <input id="em-iv" x-model="ivPercent" type="number" inputmode="decimal" min="0" step="any" value="30.59" required aria-describedby="em-iv-help em-iv-error" :aria-invalid="!!errors.ivPercent" class="w-full rounded-xl border-gray-300 pr-10 font-mono shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
                                     <span aria-hidden="true" class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-500">%</span>
                                 </div>
-                                <p id="em-iv-help" class="mt-2 text-xs leading-relaxed text-gray-500">Lihat simbol <code class="rounded bg-slate-100 px-1 text-indigo-700">CBOE:GVZ</code> di TradingView. Nilai 15 berarti IV tahunan 15%, bukan 0,15.</p>
+                                <p id="em-iv-help" class="mt-2 text-xs leading-relaxed text-gray-500">Untuk XAU/USD, cek <code class="rounded bg-slate-100 px-1 text-indigo-700">CBOE:GVZ</code> di TradingView. Untuk forex, indeks, atau kripto, pakai IV tahunan opsi atau indeks volatilitas terkait (misal EVZ, VIX, DVOL). Nilai 15 berarti 15%, bukan 0,15.</p>
                                 <p id="em-iv-error" x-cloak x-show="errors.ivPercent" x-text="errors.ivPercent" class="mt-2 text-xs font-medium text-red-600"></p>
                             </div>
 
@@ -87,9 +106,10 @@
 
                             <fieldset class="border-t border-gray-100 pt-4">
                                 <legend class="text-xs font-medium text-gray-600">Presisi Desimal Harga</legend>
-                                <div class="mt-2 flex gap-2">
-                                    <button type="button" @click="decimals = 2" :aria-pressed="decimals === 2" :class="decimals === 2 ? 'border-teal-300 bg-teal-50 text-teal-800' : 'border-gray-200 text-gray-600 hover:bg-gray-50'" class="min-h-11 rounded-lg border px-3 py-2 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600">2 Desimal</button>
-                                    <button type="button" @click="decimals = 3" :aria-pressed="decimals === 3" :class="decimals === 3 ? 'border-teal-300 bg-teal-50 text-teal-800' : 'border-gray-200 text-gray-600 hover:bg-gray-50'" class="min-h-11 rounded-lg border px-3 py-2 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600">3 Desimal</button>
+                                <div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                                    <template x-for="d in [2, 3, 4, 5]" :key="d">
+                                        <button type="button" @click="decimals = d" :aria-pressed="decimals === d" :class="decimals === d ? 'border-teal-300 bg-teal-50 text-teal-800' : 'border-gray-200 text-gray-600 hover:bg-gray-50'" class="min-h-11 rounded-lg border px-2.5 py-2 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600" x-text="d + ' Desimal'"></button>
+                                    </template>
                                 </div>
                             </fieldset>
                         </form>
@@ -105,27 +125,27 @@
                         <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-1" aria-live="polite" aria-atomic="true">
                             <div class="min-w-0 rounded-2xl border border-indigo-100 bg-indigo-50 p-4">
                                 <h3 class="text-xs font-semibold text-indigo-700">Market Maker Level (1σ)</h3>
-                                <p id="em-result-move" x-text="result ? '±$' + formatPrice(result.expectedMove) : '—'" class="mt-2 break-words font-mono text-2xl font-bold text-gray-900">—</p>
-                                <p x-text="result ? formatPrice(result.expectedMove * 10, 1) + ' pips*' : 'Menunggu input valid'" class="mt-1 text-xs text-gray-600"></p>
+                                <p id="em-result-move" x-text="result ? '±' + formatPrice(result.expectedMove) : '—'" class="mt-2 break-words font-mono text-2xl font-bold text-gray-900">—</p>
+                                <p x-text="result ? formatPrice(result.expectedMove / instrumentSpec.pipSize, 1) + ' ' + instrumentSpec.unitPlural + '*' : 'Menunggu input valid'" class="mt-1 text-xs text-gray-600"></p>
                             </div>
                             <div class="min-w-0 rounded-2xl border border-sky-100 bg-sky-50 p-4">
                                 <h3 class="text-xs font-semibold text-sky-700">1 Interval (12,5%)</h3>
-                                <p id="em-result-interval" x-text="result ? '$' + formatPrice(result.interval) : '—'" class="mt-2 break-words font-mono text-2xl font-bold text-gray-900">—</p>
-                                <p x-text="result ? formatPrice(result.interval * 10, 1) + ' pips* per tingkat' : 'Menunggu input valid'" class="mt-1 text-xs text-gray-600"></p>
+                                <p id="em-result-interval" x-text="result ? formatPrice(result.interval) : '—'" class="mt-2 break-words font-mono text-2xl font-bold text-gray-900">—</p>
+                                <p x-text="result ? formatPrice(result.interval / instrumentSpec.pipSize, 1) + ' ' + instrumentSpec.unitPlural + '* per tingkat' : 'Menunggu input valid'" class="mt-1 text-xs text-gray-600"></p>
                             </div>
                         </div>
 
                         <dl class="mt-4 divide-y divide-gray-100 rounded-2xl border border-gray-100 px-4 text-xs">
-                            <div class="flex flex-wrap justify-between gap-2 py-3"><dt class="font-semibold text-rose-700">Upper Extreme (+2σ / +200%)</dt><dd id="em-upper-2" x-text="result ? '$' + formatPrice(result.upper2) : '—'" class="font-mono font-bold text-gray-900"></dd></div>
-                            <div class="flex flex-wrap justify-between gap-2 py-3"><dt class="font-semibold text-indigo-700">Upper Expected (+1σ / +100%)</dt><dd id="em-upper-1" x-text="result ? '$' + formatPrice(result.upper1) : '—'" class="font-mono font-bold text-gray-900"></dd></div>
-                            <div class="flex flex-wrap justify-between gap-2 py-3"><dt class="font-semibold text-emerald-700">Lower Expected (−1σ / −100%)</dt><dd id="em-lower-1" x-text="result ? '$' + formatPrice(result.lower1) : '—'" class="font-mono font-bold text-gray-900"></dd></div>
-                            <div class="flex flex-wrap justify-between gap-2 py-3"><dt class="font-semibold text-rose-700">Lower Extreme (−2σ / −200%)</dt><dd id="em-lower-2" x-text="result ? '$' + formatPrice(result.lower2) : '—'" class="font-mono font-bold text-gray-900"></dd></div>
+                            <div class="flex flex-wrap justify-between gap-2 py-3"><dt class="font-semibold text-rose-700">Upper Extreme (+2σ / +200%)</dt><dd id="em-upper-2" x-text="result ? formatPrice(result.upper2) : '—'" class="font-mono font-bold text-gray-900"></dd></div>
+                            <div class="flex flex-wrap justify-between gap-2 py-3"><dt class="font-semibold text-indigo-700">Upper Expected (+1σ / +100%)</dt><dd id="em-upper-1" x-text="result ? formatPrice(result.upper1) : '—'" class="font-mono font-bold text-gray-900"></dd></div>
+                            <div class="flex flex-wrap justify-between gap-2 py-3"><dt class="font-semibold text-emerald-700">Lower Expected (−1σ / −100%)</dt><dd id="em-lower-1" x-text="result ? formatPrice(result.lower1) : '—'" class="font-mono font-bold text-gray-900"></dd></div>
+                            <div class="flex flex-wrap justify-between gap-2 py-3"><dt class="font-semibold text-rose-700">Lower Extreme (−2σ / −200%)</dt><dd id="em-lower-2" x-text="result ? formatPrice(result.lower2) : '—'" class="font-mono font-bold text-gray-900"></dd></div>
                         </dl>
 
                         <p x-text="regime.hint" class="mt-4 rounded-xl border border-amber-100 bg-amber-50 p-4 text-xs leading-relaxed text-amber-900"></p>
                         <p x-cloak x-show="!result" class="mt-4 text-sm font-medium text-red-600" role="status">Hasil belum tersedia. Periksa input; nilai yang terlalu besar juga tidak dapat dihitung.</p>
-                        <p x-cloak x-show="result && result.lower2 < 0" class="mt-4 text-xs leading-relaxed text-amber-800">Model linear menghasilkan level negatif pada parameter ini. Level tersebut tidak dapat digunakan sebagai harga XAU/USD.</p>
-                        <p class="mt-3 text-xs leading-relaxed text-gray-500">*Konvensi contoh: 1 pip = $0,10. Definisi pip dapat berbeda antar broker.</p>
+                        <p x-cloak x-show="result && result.lower2 < 0" class="mt-4 text-xs leading-relaxed text-amber-800">Model linear menghasilkan level negatif pada parameter ini. Level tersebut tidak dapat digunakan sebagai harga <span x-text="activeSymbol"></span>.</p>
+                        <p x-text="'*Konvensi ' + activeSymbol + ': ' + instrumentSpec.pipNote + '. Definisi pip atau poin dapat berbeda antar broker.'" class="mt-3 text-xs leading-relaxed text-gray-500"></p>
 
                         <div class="mt-5 flex flex-wrap gap-2">
                             <button type="button" @click="copyAll()" :disabled="!result" class="ui-button ui-button--secondary">Salin semua level (teks)</button>
@@ -138,7 +158,7 @@
                         <h2 id="formula-heading" class="text-base font-bold text-gray-900">Rumus & Asumsi Model</h2>
                         <p class="mt-3 rounded-xl bg-slate-50 p-3 font-mono text-sm leading-relaxed text-indigo-800">EM = S × (IV / 100) × √(T / 365)</p>
                         <p class="mt-3 text-xs leading-relaxed text-gray-600">Harga level = S + (Grid % / 100) × EM. Interval 12,5% = EM × 0,125. Perhitungan memakai presisi penuh; pembulatan hanya untuk tampilan dan salinan.</p>
-                        <p class="mt-3 text-xs leading-relaxed text-gray-500">GVZ digunakan sebagai proksi volatilitas XAU/USD. Dalam asumsi distribusi normal, rentang ±1σ mencakup sekitar 68,3% dan ±2σ sekitar 95,4% hasil model, bukan probabilitas aktual yang dijamin. ±2σ bukan batas maksimum pergerakan. Bukan rekomendasi transaksi.</p>
+                        <p class="mt-3 text-xs leading-relaxed text-gray-500">Implied volatility tahunan menjadi proksi pergerakan instrumen, seperti CBOE:GVZ untuk XAU/USD atau IV pasar opsi untuk forex, indeks, dan kripto. Dalam asumsi distribusi normal, rentang ±1σ mencakup sekitar 68,3% dan ±2σ sekitar 95,4% hasil model, bukan probabilitas aktual yang dijamin. ±2σ bukan batas maksimum pergerakan. Bukan rekomendasi transaksi.</p>
                     </section>
                 </div>
 
@@ -176,7 +196,7 @@
 
                     <div class="overflow-x-auto" tabindex="0" role="region" aria-label="Tabel grid level Market Maker Level" aria-describedby="em-grid-help">
                         <table class="w-full border-collapse text-left text-sm">
-                            <caption class="sr-only">Level harga XAU/USD dari persentase Market Maker Level, diurutkan dari atas ke bawah.</caption>
+                            <caption class="sr-only">Level harga <span x-text="activeSymbol"></span> dari persentase Market Maker Level, diurutkan dari atas ke bawah.</caption>
                             <thead class="border-b border-gray-200 bg-slate-50 text-xs text-gray-600">
                                 <tr>
                                     <th scope="col" class="whitespace-nowrap px-4 py-3 font-semibold">Grid %</th>
@@ -192,7 +212,7 @@
                                     <tr @click="copyText(level.rawPrice, 'Harga ' + level.label)" :class="{ 'bg-amber-50 hover:bg-amber-100': level.tier === 'anchor', 'bg-indigo-50 hover:bg-indigo-100': level.tier === 'major', 'bg-sky-50 hover:bg-sky-100': level.tier === 'reaction', 'bg-rose-50 hover:bg-rose-100': level.tier === 'extreme', 'hover:bg-slate-50': level.tier === 'minor' }" class="cursor-pointer transition">
                                         <th scope="row" x-text="level.label" :class="{ 'text-amber-800': level.tier === 'anchor', 'text-indigo-700': level.tier === 'major', 'text-sky-700': level.tier === 'reaction', 'text-rose-700': level.tier === 'extreme', 'text-gray-600': level.tier === 'minor' }" class="whitespace-nowrap px-4 py-3 font-mono text-xs font-bold"></th>
                                         <td x-text="level.sigma" class="whitespace-nowrap px-3 py-3 font-mono text-xs text-gray-600"></td>
-                                        <td x-text="'$' + formatPrice(level.price)" class="whitespace-nowrap px-4 py-3 font-mono font-bold text-gray-900"></td>
+                                        <td x-text="formatPrice(level.price)" class="whitespace-nowrap px-4 py-3 font-mono font-bold text-gray-900"></td>
                                         <td x-text="level.description" class="min-w-[14rem] px-4 py-3 text-xs leading-relaxed text-gray-600"></td>
                                         <td x-cloak x-show="recordBeforeSave" @click.stop class="min-w-[20rem] cursor-default px-4 py-2.5">
                                             <div class="space-y-2">
@@ -372,15 +392,15 @@
                                 <dl class="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                                     <div class="rounded-xl border border-slate-200 bg-white px-3 py-2">
                                         <dt class="text-[11px] font-medium text-slate-500">Anchor (S)</dt>
-                                        <dd x-text="'$' + snap.spot_formatted" class="mt-0.5 font-mono text-sm font-bold text-slate-900"></dd>
+                                        <dd x-text="snap.spot_formatted" class="mt-0.5 font-mono text-sm font-bold text-slate-900"></dd>
                                     </div>
                                     <div class="rounded-xl border border-slate-200 bg-white px-3 py-2">
-                                        <dt class="text-[11px] font-medium text-slate-500">GVZ / IV</dt>
+                                        <dt class="text-[11px] font-medium text-slate-500">IV Tahunan</dt>
                                         <dd x-text="snap.iv_formatted + '%'" class="mt-0.5 font-mono text-sm font-bold text-slate-900"></dd>
                                     </div>
                                     <div class="rounded-xl border border-slate-200 bg-white px-3 py-2">
                                         <dt class="text-[11px] font-medium text-slate-500">1σ Move</dt>
-                                        <dd x-text="'±$' + snap.expected_move_formatted" class="mt-0.5 font-mono text-sm font-bold text-teal-800"></dd>
+                                        <dd x-text="'±' + snap.expected_move_formatted" class="mt-0.5 font-mono text-sm font-bold text-teal-800"></dd>
                                     </div>
                                     <div class="rounded-xl border border-slate-200 bg-white px-3 py-2">
                                         <dt class="text-[11px] font-medium text-slate-500">Rentang ±1σ</dt>
@@ -405,7 +425,7 @@
                                     <ul x-show="snap.recorded_highlights.length > 0" class="space-y-1.5">
                                         <template x-for="item in snap.recorded_highlights" :key="item.id">
                                             <li class="flex flex-wrap items-baseline gap-2 text-xs">
-                                                <span class="font-mono font-bold text-slate-800" x-text="item.label + ' ($' + item.price_formatted + ')'"></span>
+                                                <span class="font-mono font-bold text-slate-800" x-text="item.label + ' (' + item.price_formatted + ')'"></span>
                                                 <span :class="item.behavior_badge_class" x-text="item.behavior_label" class="rounded border px-1.5 py-0.5 text-[11px] font-semibold"></span>
                                                 <span x-show="item.touched_session" x-text="item.touched_session" class="text-slate-500"></span>
                                                 <span x-show="item.behavior_note" x-text="item.behavior_note" class="text-slate-600"></span>
@@ -446,10 +466,10 @@
                 <div x-show="result" class="grid grid-cols-2 gap-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs sm:grid-cols-4">
                     <div>
                         <p class="text-slate-500">Anchor</p>
-                        <p class="mt-0.5 font-mono font-bold text-slate-900" x-text="'$' + spot"></p>
+                        <p class="mt-0.5 font-mono font-bold text-slate-900" x-text="spot"></p>
                     </div>
                     <div>
-                        <p class="text-slate-500">GVZ / IV</p>
+                        <p class="text-slate-500">IV Tahunan</p>
                         <p class="mt-0.5 font-mono font-bold text-slate-900" x-text="ivPercent + '%'"></p>
                     </div>
                     <div>
@@ -473,7 +493,7 @@
                             type="text"
                             maxlength="120"
                             required
-                            placeholder="Contoh: XAU/USD Daily Open 19 Des 2026"
+                            placeholder="Contoh: EUR/USD Harian 19 Des 2026"
                             aria-describedby="em-save-title-error"
                             :aria-invalid="!!saveFieldErrors.title"
                             class="form-input mt-1.5 w-full"
@@ -488,6 +508,7 @@
                                 id="em-save-symbol"
                                 x-model="saveForm.symbol"
                                 type="text"
+                                list="em-symbol-presets"
                                 maxlength="30"
                                 required
                                 placeholder="XAU/USD"

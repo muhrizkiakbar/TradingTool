@@ -1,6 +1,8 @@
 @php
     $spot = (float) $snapshot->spot_price;
     $move = (float) $snapshot->expected_move;
+    $normalizedSymbol = strtoupper(str_replace(['/', '-', ' '], '', (string) $snapshot->symbol));
+    $ivLabel = in_array($normalizedSymbol, ['XAUUSD', 'GOLD'], true) || str_starts_with($normalizedSymbol, 'XAU') ? 'GVZ' : 'IV';
 @endphp
 
 <x-app-layout>
@@ -9,7 +11,7 @@
             <div class="min-w-0">
                 <h1 class="text-xl font-bold leading-tight text-gray-800">{{ $snapshot->title }}</h1>
                 <p class="mt-1 text-sm text-gray-500">
-                    {{ $snapshot->symbol }} · Anchor ${{ $snapshot->formatPrice($snapshot->spot_price) }} · GVZ {{ rtrim(rtrim((string) $snapshot->iv_percent, '0'), '.') }}% · Horizon {{ $snapshot->days }} hari
+                    {{ $snapshot->symbol }} · Anchor {{ $snapshot->formatPrice($snapshot->spot_price) }} · {{ $ivLabel }} {{ rtrim(rtrim((string) $snapshot->iv_percent, '0'), '.') }}% · Horizon {{ $snapshot->days }} hari
                 </p>
             </div>
             <div class="reference-actions mt-0 flex flex-wrap items-center gap-2 print:hidden">
@@ -75,20 +77,20 @@
                     <div class="grid grid-cols-2 gap-3">
                         <div class="rounded-2xl border border-indigo-100 bg-indigo-50 p-4">
                             <p class="text-xs font-semibold text-indigo-700">Market Maker Level (1σ)</p>
-                            <p class="mt-1 font-mono text-xl font-bold text-slate-900">±${{ $snapshot->formatPrice($move) }}</p>
+                            <p class="mt-1 font-mono text-xl font-bold text-slate-900">±{{ $snapshot->formatPrice($move) }}</p>
                         </div>
                         <div class="rounded-2xl border border-sky-100 bg-sky-50 p-4">
                             <p class="text-xs font-semibold text-sky-700">1 Interval (12,5%)</p>
-                            <p class="mt-1 font-mono text-xl font-bold text-slate-900">${{ $snapshot->formatPrice($snapshot->interval_size) }}</p>
+                            <p class="mt-1 font-mono text-xl font-bold text-slate-900">{{ $snapshot->formatPrice($snapshot->interval_size) }}</p>
                         </div>
                     </div>
 
                     <dl class="divide-y divide-slate-100 rounded-2xl border border-slate-100 px-4 text-xs">
-                        <div class="flex justify-between gap-2 py-2.5"><dt class="font-semibold text-rose-700">Upper Extreme (+2σ)</dt><dd class="font-mono font-bold text-slate-900">${{ $snapshot->formatPrice($spot + 2 * $move) }}</dd></div>
-                        <div class="flex justify-between gap-2 py-2.5"><dt class="font-semibold text-indigo-700">Upper Expected (+1σ)</dt><dd class="font-mono font-bold text-slate-900">${{ $snapshot->formatPrice($spot + $move) }}</dd></div>
-                        <div class="flex justify-between gap-2 py-2.5"><dt class="font-semibold text-amber-800">Anchor / Daily Open (0%)</dt><dd class="font-mono font-bold text-slate-900">${{ $snapshot->formatPrice($spot) }}</dd></div>
-                        <div class="flex justify-between gap-2 py-2.5"><dt class="font-semibold text-emerald-700">Lower Expected (−1σ)</dt><dd class="font-mono font-bold text-slate-900">${{ $snapshot->formatPrice($spot - $move) }}</dd></div>
-                        <div class="flex justify-between gap-2 py-2.5"><dt class="font-semibold text-rose-700">Lower Extreme (−2σ)</dt><dd class="font-mono font-bold text-slate-900">${{ $snapshot->formatPrice($spot - 2 * $move) }}</dd></div>
+                        <div class="flex justify-between gap-2 py-2.5"><dt class="font-semibold text-rose-700">Upper Extreme (+2σ)</dt><dd class="font-mono font-bold text-slate-900">{{ $snapshot->formatPrice($spot + 2 * $move) }}</dd></div>
+                        <div class="flex justify-between gap-2 py-2.5"><dt class="font-semibold text-indigo-700">Upper Expected (+1σ)</dt><dd class="font-mono font-bold text-slate-900">{{ $snapshot->formatPrice($spot + $move) }}</dd></div>
+                        <div class="flex justify-between gap-2 py-2.5"><dt class="font-semibold text-amber-800">Anchor / Daily Open (0%)</dt><dd class="font-mono font-bold text-slate-900">{{ $snapshot->formatPrice($spot) }}</dd></div>
+                        <div class="flex justify-between gap-2 py-2.5"><dt class="font-semibold text-emerald-700">Lower Expected (−1σ)</dt><dd class="font-mono font-bold text-slate-900">{{ $snapshot->formatPrice($spot - $move) }}</dd></div>
+                        <div class="flex justify-between gap-2 py-2.5"><dt class="font-semibold text-rose-700">Lower Extreme (−2σ)</dt><dd class="font-mono font-bold text-slate-900">{{ $snapshot->formatPrice($spot - 2 * $move) }}</dd></div>
                     </dl>
 
                     <div class="space-y-3 border-t border-slate-100 pt-4">
@@ -367,7 +369,7 @@
 
                                     <td class="whitespace-nowrap px-3 py-3 align-top">
                                         <div class="flex items-center gap-2">
-                                            <span x-text="'$' + level.price_formatted" class="font-mono font-bold text-slate-900"></span>
+                                            <span x-text="level.price_formatted" class="font-mono font-bold text-slate-900"></span>
                                             <button
                                                 type="button"
                                                 @click="copyText(level.raw_price, 'Harga ' + level.label)"

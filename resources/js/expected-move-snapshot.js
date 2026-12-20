@@ -1,3 +1,5 @@
+import { isGoldSymbol } from './expected-move.js';
+
 export function isLevelRecorded(level) {
     if (!level) return false;
 
@@ -81,9 +83,10 @@ export function filterSnapshotLevels(levels, { search = '', viewFilter = 'all', 
 export function formatSnapshotReport(snapshot, levels, behaviorStatuses) {
     if (!snapshot || !Array.isArray(levels)) return '';
 
+    const ivLabel = isGoldSymbol(snapshot.symbol) ? 'GVZ' : 'IV';
     const lines = [
         `${snapshot.title} (${snapshot.symbol})`,
-        `Anchor: ${snapshot.spot_formatted} | GVZ: ${snapshot.iv_formatted}% | Horizon: ${snapshot.days} hari | 1σ: ±${snapshot.expected_move_formatted}`,
+        `Anchor: ${snapshot.spot_formatted} | ${ivLabel}: ${snapshot.iv_formatted}% | Horizon: ${snapshot.days} hari | 1σ: ±${snapshot.expected_move_formatted}`,
     ];
 
     if (snapshot.session_date) {

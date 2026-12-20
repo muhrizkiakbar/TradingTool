@@ -43,6 +43,16 @@ class ExpectedMoveController extends Controller
                 'totalSavedCount' => $totalSavedCount,
                 'behaviorStatuses' => ExpectedMoveLevel::BEHAVIOR_STATUSES,
                 'marketBiases' => ExpectedMoveSnapshot::MARKET_BIASES,
+                'symbolPresets' => [
+                    'XAU/USD',
+                    'XAG/USD',
+                    'EUR/USD',
+                    'GBP/USD',
+                    'USD/JPY',
+                    'EUR/JPY',
+                    'BTC/USD',
+                    'NAS100',
+                ],
                 'routes' => [
                     'snapshotsIndex' => route('trading-tool.expected-move.snapshots.index'),
                     'snapshotsStore' => route('trading-tool.expected-move.snapshots.store'),

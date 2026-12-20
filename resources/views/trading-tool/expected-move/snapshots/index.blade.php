@@ -36,7 +36,7 @@
                                 name="q"
                                 type="search"
                                 value="{{ $search }}"
-                                placeholder="Contoh: XAU/USD, 3785, Rejection, London..."
+                                placeholder="Contoh: XAU/USD, EUR/USD, Rejection, London..."
                                 class="form-input w-full pl-9 text-sm"
                             >
                         </div>
@@ -73,7 +73,7 @@
                     <div class="empty-state">
                         <span class="empty-state-icon"><x-icon name="bookmark" /></span>
                         <h3>{{ ($search !== '' || $selectedBias !== 'all' || $onlyRecorded) ? 'Tidak ada catatan yang cocok' : 'Belum ada level yang disimpan' }}</h3>
-                        <p>{{ ($search !== '' || $selectedBias !== 'all' || $onlyRecorded) ? 'Coba kata kunci lain atau hapus filter untuk melihat seluruh riwayat.' : 'Buka kalkulator Market Maker Level, masukkan Anchor dan GVZ, lalu simpan untuk mulai mencatat perilaku tiap level.' }}</p>
+                        <p>{{ ($search !== '' || $selectedBias !== 'all' || $onlyRecorded) ? 'Coba kata kunci lain atau hapus filter untuk melihat seluruh riwayat.' : 'Buka kalkulator Market Maker Level, masukkan Anchor dan Implied Volatility (IV), lalu simpan untuk mulai mencatat perilaku tiap level.' }}</p>
                         <div class="mt-5 flex flex-wrap justify-center gap-2">
                             @if ($search !== '' || $selectedBias !== 'all' || $onlyRecorded)
                                 <a href="{{ route('trading-tool.expected-move.snapshots.index') }}" class="ui-button ui-button--secondary">Tampilkan Semua</a>
@@ -117,15 +117,15 @@
                                 <dl class="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                                     <div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
                                         <dt class="text-[11px] font-medium text-slate-500">Anchor (S)</dt>
-                                        <dd class="mt-0.5 font-mono text-sm font-bold text-slate-900">${{ $summary['spot_formatted'] }}</dd>
+                                        <dd class="mt-0.5 font-mono text-sm font-bold text-slate-900">{{ $summary['spot_formatted'] }}</dd>
                                     </div>
                                     <div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
-                                        <dt class="text-[11px] font-medium text-slate-500">GVZ / IV</dt>
+                                        <dt class="text-[11px] font-medium text-slate-500">IV Tahunan</dt>
                                         <dd class="mt-0.5 font-mono text-sm font-bold text-slate-900">{{ $summary['iv_formatted'] }}%</dd>
                                     </div>
                                     <div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
                                         <dt class="text-[11px] font-medium text-slate-500">1σ Move</dt>
-                                        <dd class="mt-0.5 font-mono text-sm font-bold text-teal-800">±${{ $summary['expected_move_formatted'] }}</dd>
+                                        <dd class="mt-0.5 font-mono text-sm font-bold text-teal-800">±{{ $summary['expected_move_formatted'] }}</dd>
                                     </div>
                                     <div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
                                         <dt class="text-[11px] font-medium text-slate-500">Rentang ±1σ</dt>
@@ -151,7 +151,7 @@
                                         <ul class="space-y-1.5">
                                             @foreach ($summary['recorded_highlights'] as $item)
                                                 <li class="flex flex-wrap items-baseline gap-2 text-xs">
-                                                    <span class="font-mono font-bold text-slate-800">{{ $item['label'] }} (${{ $item['price_formatted'] }})</span>
+                                                    <span class="font-mono font-bold text-slate-800">{{ $item['label'] }} ({{ $item['price_formatted'] }})</span>
                                                     <span class="rounded border px-1.5 py-0.5 text-[11px] font-semibold {{ $item['behavior_badge_class'] }}">{{ $item['behavior_label'] }}</span>
                                                     @if ($item['touched_session'])
                                                         <span class="text-slate-500">{{ $item['touched_session'] }}</span>
