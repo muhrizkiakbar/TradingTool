@@ -57,7 +57,7 @@
                 <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
                     <div>
                         <h2 id="em-gold-history-heading" class="text-lg font-bold text-slate-900">Acuan Emas: GVZ &amp; Daily Open XAU/USD</h2>
-                        <p class="mt-1 text-sm text-slate-500">Pilih tanggal untuk melihat riwayat GVZ dan Daily Open emas lalu terapkan ke kalkulator.</p>
+                        <p class="mt-1 text-sm text-slate-500">Data eksternal Cboe GVZ dan XAU/USD harian (OANDA / Stooq / Yahoo Finance) yang bisa difilter berdasarkan tanggal.</p>
                     </div>
                     <div class="flex flex-wrap items-end gap-2">
                         <div>
@@ -116,7 +116,7 @@
                     <article class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <h3 class="text-sm font-bold text-slate-900">Daily Open XAU/USD</h3>
-                            <span x-cloak x-show="goldHistory.open_stale" class="rounded border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">Tersimpan</span>
+                            <span x-cloak x-show="goldHistory.open_stale || goldHistory.open_history_stale" class="rounded border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">Tersimpan</span>
                         </div>
                         <template x-if="activeGoldOpen">
                             <div>
@@ -130,7 +130,7 @@
                             </div>
                         </template>
                         <template x-if="!activeGoldOpen">
-                            <p class="text-sm text-slate-600">Daily open belum tercatat untuk tanggal ini. Riwayat tersimpan setiap kali data OANDA berhasil diambil.</p>
+                            <p class="text-sm text-slate-600">Daily open tidak tersedia dari sumber eksternal untuk tanggal ini (misalnya hari libur/akhir pekan).</p>
                         </template>
                         <div class="pt-1">
                             <button

@@ -244,6 +244,7 @@ export default function expectedMoveCalculator() {
             filters: { date: '', from: '', to: '', only_open: false },
             gvz_stale: false,
             open_stale: false,
+            open_history_stale: false,
             selected: null,
             nearest_gvz: null,
             latest: null,

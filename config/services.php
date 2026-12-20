@@ -38,6 +38,8 @@ return [
     'market_intelligence' => [
         'gvz_url' => env('MARKET_GVZ_URL', 'https://cdn.cboe.com/api/global/us_indices/daily_prices/GVZ_History.csv'),
         'gold_open_url' => env('MARKET_GOLD_OPEN_URL', 'https://scanner.tradingview.com/symbol'),
+        'gold_open_history_url' => env('MARKET_GOLD_OPEN_HISTORY_URL', 'https://stooq.com/q/d/l/?s=xauusd&i=d'),
+        'gold_open_history_fallback_url' => env('MARKET_GOLD_OPEN_HISTORY_FALLBACK_URL', 'https://query1.finance.yahoo.com/v8/finance/chart/XAUUSD=X?interval=1d&range=1y'),
         'calendar_url' => env('MARKET_CALENDAR_URL', 'https://nfs.faireconomy.media/ff_calendar_thisweek.json'),
         'news_feeds' => [
             [

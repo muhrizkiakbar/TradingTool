@@ -2,16 +2,16 @@
 
 namespace App\Services;
 
-use App\Models\GoldMarketHistory;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Schema;
 use Throwable;
 use UnexpectedValueException;
 
 class GoldMarketService
 {
+    private const MAX_HISTORY_DAYS = 730;
+
     public function quotes(): array
     {
         return [
@@ -21,14 +21,14 @@ class GoldMarketService
     }
 
     /**
-     * Returns latest quotes plus date-filterable historical GVZ and Daily Open records.
+     * Fetches GVZ and Daily Open XAU/USD history exclusively from configured external feeds.
      */
     public function history(
         ?string $date = null,
         ?string $from = null,
         ?string $to = null,
         bool $onlyWithOpen = false,
-        int $limit = 60
+        int $limit = 90
     ): array {
         $quotes = $this->quotes();
         $timezone = (string) config('services.market_intelligence.timezone', 'Asia/Makassar');
@@ -36,51 +36,65 @@ class GoldMarketService
         $cleanFrom = $this->normalizeDate($from);
         $cleanTo = $this->normalizeDate($to);
 
-        if (! $this->historyTableExists()) {
-            return $this->fallbackHistoryPayload($quotes, $timezone, $cleanDate, $cleanFrom, $cleanTo, $onlyWithOpen);
+        $gvzSeriesResult = $this->gvzSeries();
+        $openSeriesResult = $this->openHistorySeries($timezone);
+
+        $gvzSeries = $gvzSeriesResult['quote'] ?? [];
+        $openSeries = $openSeriesResult['quote'] ?? [];
+
+        // Ensure the latest quotes from quotes() are always represented in the merged timeline.
+        if (isset($quotes['gvz']['quote']['value'], $quotes['gvz']['quote']['as_of'])) {
+            $gvzDate = $quotes['gvz']['quote']['as_of']->format('Y-m-d');
+            $gvzSeries[$gvzDate] = (float) $quotes['gvz']['quote']['value'];
+        }
+        if (isset($quotes['open']['quote']['value'], $quotes['open']['quote']['as_of'])) {
+            $openAt = $quotes['open']['quote']['as_of'];
+            $openDate = $openAt->setTimezone($timezone)->format('Y-m-d');
+            $openSeries[$openDate] = [
+                'open' => (float) $quotes['open']['quote']['value'],
+                'open_at' => $openAt,
+                'source' => 'OANDA',
+            ];
         }
 
-        $this->syncCachedQuotes($quotes, $timezone);
+        $allDates = array_values(array_unique(array_merge(array_keys($gvzSeries), array_keys($openSeries))));
+        rsort($allDates, SORT_STRING);
 
-        $latestDate = GoldMarketHistory::query()
-            ->orderByDesc('market_date')
-            ->value('market_date');
-        $latestDateString = $latestDate ? CarbonImmutable::parse($latestDate)->format('Y-m-d') : now($timezone)->toDateString();
-        $selectedDate = $cleanDate ?? $latestDateString;
+        $selectedDate = $cleanDate ?? ($allDates[0] ?? now($timezone)->toDateString());
 
-        $selectedRecord = GoldMarketHistory::query()
-            ->whereDate('market_date', $selectedDate)
-            ->first();
+        $mergedByDate = [];
+        foreach ($allDates as $d) {
+            $mergedByDate[$d] = $this->formatHistoryRow(
+                $d,
+                $gvzSeries[$d] ?? null,
+                $openSeries[$d] ?? null,
+                $timezone
+            );
+        }
 
-        $nearestGvz = ($selectedRecord && $selectedRecord->gvz_value !== null)
+        $selectedRecord = $mergedByDate[$selectedDate] ?? null;
+
+        $nearestGvz = ($selectedRecord && $selectedRecord['gvz_raw'] !== null)
             ? $selectedRecord
-            : GoldMarketHistory::query()
-                ->whereDate('market_date', '<=', $selectedDate)
-                ->whereNotNull('gvz_value')
-                ->orderByDesc('market_date')
-                ->first();
+            : $this->findNearestGvz($allDates, $mergedByDate, $selectedDate);
 
-        $recordsQuery = GoldMarketHistory::query()->orderByDesc('market_date');
-        if ($cleanFrom !== null) {
-            $recordsQuery->whereDate('market_date', '>=', $cleanFrom);
-        }
-        if ($cleanTo !== null) {
-            $recordsQuery->whereDate('market_date', '<=', $cleanTo);
-        }
-        if ($onlyWithOpen) {
-            $recordsQuery->whereNotNull('daily_open');
+        $filtered = [];
+        foreach ($allDates as $d) {
+            if ($cleanFrom !== null && $d < $cleanFrom) {
+                continue;
+            }
+            if ($cleanTo !== null && $d > $cleanTo) {
+                continue;
+            }
+            $row = $mergedByDate[$d];
+            if ($onlyWithOpen && $row['daily_open_raw'] === null) {
+                continue;
+            }
+            $filtered[] = $row;
         }
 
-        $totalMatching = (clone $recordsQuery)->count();
-        $records = $recordsQuery
-            ->limit(max(1, min($limit, 180)))
-            ->get()
-            ->map(fn (GoldMarketHistory $row) => $row->toArrayPayload($timezone))
-            ->values()
-            ->all();
-
-        $minDate = GoldMarketHistory::query()->min('market_date');
-        $maxDate = GoldMarketHistory::query()->max('market_date');
+        $totalMatching = count($filtered);
+        $records = array_slice($filtered, 0, max(1, min($limit, 365)));
 
         return [
             'timezone' => $timezone,
@@ -91,16 +105,17 @@ class GoldMarketService
                 'to' => $cleanTo ?? '',
                 'only_open' => $onlyWithOpen,
             ],
-            'gvz_stale' => (bool) ($quotes['gvz']['stale'] ?? false),
+            'gvz_stale' => (bool) ($quotes['gvz']['stale'] ?? false) || (bool) ($gvzSeriesResult['stale'] ?? false),
             'open_stale' => (bool) ($quotes['open']['stale'] ?? false),
-            'selected' => $selectedRecord?->toArrayPayload($timezone),
-            'nearest_gvz' => $nearestGvz?->toArrayPayload($timezone),
+            'open_history_stale' => (bool) ($openSeriesResult['stale'] ?? false),
+            'selected' => $selectedRecord,
+            'nearest_gvz' => $nearestGvz,
             'latest' => $this->formatLatestSummary($quotes, $timezone),
             'records' => $records,
             'total_records' => $totalMatching,
             'date_bounds' => [
-                'min' => $minDate ? CarbonImmutable::parse($minDate)->format('Y-m-d') : null,
-                'max' => $maxDate ? CarbonImmutable::parse($maxDate)->format('Y-m-d') : null,
+                'min' => $allDates !== [] ? $allDates[array_key_last($allDates)] : null,
+                'max' => $allDates[0] ?? null,
             ],
         ];
     }
@@ -127,6 +142,46 @@ class GoldMarketService
         return $result;
     }
 
+    private function gvzSeries(): array
+    {
+        $key = 'market-intelligence.gold.gvz-series.v1';
+        if (($cached = Cache::get($key)) !== null) {
+            return $cached;
+        }
+
+        // Trigger gvzClose() via cached('gvz') if needed, which populates gvz-series in the same call.
+        $this->cached('gvz', fn () => $this->gvzClose());
+
+        if (($cachedAfterFetch = Cache::get($key)) !== null) {
+            return $cachedAfterFetch;
+        }
+
+        $fallback = Cache::get($key.'.last-known');
+
+        return ['quote' => is_array($fallback) ? $fallback : [], 'stale' => is_array($fallback)];
+    }
+
+    private function openHistorySeries(string $timezone): array
+    {
+        return $this->cached('open-history', function () use ($timezone): array {
+            $primaryUrl = trim((string) config('services.market_intelligence.gold_open_history_url', ''));
+            if ($primaryUrl !== '') {
+                try {
+                    return $this->fetchStooqHistory($primaryUrl);
+                } catch (Throwable $exception) {
+                    report($exception);
+                }
+            }
+
+            $fallbackUrl = trim((string) config('services.market_intelligence.gold_open_history_fallback_url', ''));
+            if ($fallbackUrl !== '') {
+                return $this->fetchYahooHistory($fallbackUrl, $timezone);
+            }
+
+            throw new UnexpectedValueException('No external XAU/USD daily history URL configured.');
+        });
+    }
+
     private function gvzClose(): array
     {
         $csv = Http::timeout(config('services.market_intelligence.timeout_seconds', 8))->accept('text/csv')
@@ -139,7 +194,9 @@ class GoldMarketService
 
         // Cboe publishes this daily history oldest first. Keep recent observations for date filtering.
         $today = now('America/New_York')->toDateString();
-        $validRows = [];
+        $series = [];
+        $latest = null;
+
         foreach ($lines as $line) {
             [$date, $value] = array_pad(str_getcsv($line, escape: ''), 2, null);
             if (! $this->positive($value) || ! is_string($date)) {
@@ -147,20 +204,27 @@ class GoldMarketService
             }
             $asOf = \DateTimeImmutable::createFromFormat('!m/d/Y', $date, new \DateTimeZone('America/New_York'));
             if ($asOf && $asOf->format('m/d/Y') === $date && $asOf->format('Y-m-d') <= $today) {
-                $validRows[] = [
-                    'value' => (float) $value,
-                    'as_of' => CarbonImmutable::instance($asOf),
-                ];
+                $isoDate = $asOf->format('Y-m-d');
+                $floatVal = (float) $value;
+                $series[$isoDate] = $floatVal;
+                $latest = ['value' => $floatVal, 'as_of' => CarbonImmutable::instance($asOf)];
             }
         }
 
-        if ($validRows === []) {
+        if ($latest === null) {
             throw new UnexpectedValueException('No valid daily GVZ close.');
         }
 
-        $this->persistGvzRows(array_slice($validRows, -365));
+        ksort($series, SORT_STRING);
+        if (count($series) > self::MAX_HISTORY_DAYS) {
+            $series = array_slice($series, -self::MAX_HISTORY_DAYS, null, true);
+        }
 
-        return $validRows[array_key_last($validRows)];
+        $ttl = now()->addMinutes(max(1, (int) config('services.market_intelligence.cache_minutes', 10)));
+        Cache::put('market-intelligence.gold.gvz-series.v1.last-known', $series, now()->addDays(7));
+        Cache::put('market-intelligence.gold.gvz-series.v1', ['quote' => $series, 'stale' => false], $ttl);
+
+        return $latest;
     }
 
     private function dailyOpen(): array
@@ -178,94 +242,144 @@ class GoldMarketService
             throw new UnexpectedValueException('Missing or invalid OANDA:XAUUSD daily bar.');
         }
 
-        $quote = ['value' => (float) $bar['open'], 'as_of' => CarbonImmutable::createFromTimestampUTC($time)];
-        $this->persistDailyOpen($quote, (string) config('services.market_intelligence.timezone', 'Asia/Makassar'));
-
-        return $quote;
+        return ['value' => (float) $bar['open'], 'as_of' => CarbonImmutable::createFromTimestampUTC($time)];
     }
 
-    private function persistGvzRows(array $rows): void
+    private function fetchStooqHistory(string $url): array
     {
-        if (! $this->historyTableExists()) {
-            return;
+        $csv = Http::timeout(config('services.market_intelligence.timeout_seconds', 8))
+            ->accept('text/csv')
+            ->withUserAgent('TradingTool/1.0')
+            ->get($url)
+            ->throw()
+            ->body();
+
+        $lines = preg_split('/\r\n|\r|\n/', trim($csv));
+        if (! is_array($lines) || count($lines) < 2) {
+            throw new UnexpectedValueException('Empty Stooq XAUUSD CSV.');
         }
 
-        try {
-            $now = now()->utc()->format('Y-m-d H:i:s');
-            $payload = array_map(function (array $row) use ($now) {
-                $date = $row['as_of']->format('Y-m-d');
+        $rawHeader = str_getcsv(ltrim((string) array_shift($lines), "\xEF\xBB\xBF"), escape: '');
+        $header = array_map(fn ($col) => strtolower(trim((string) $col)), $rawHeader);
+        $dateIdx = array_search('date', $header, true);
+        $openIdx = array_search('open', $header, true);
 
-                return [
-                    'market_date' => $date,
-                    'gvz_value' => $row['value'],
-                    'gvz_as_of' => $date,
-                    'created_at' => $now,
-                    'updated_at' => $now,
-                ];
-            }, $rows);
+        if ($dateIdx === false || $openIdx === false) {
+            throw new UnexpectedValueException('Unexpected Stooq XAUUSD CSV header.');
+        }
 
-            foreach (array_chunk($payload, 100) as $chunk) {
-                GoldMarketHistory::query()->upsert(
-                    $chunk,
-                    ['market_date'],
-                    ['gvz_value', 'gvz_as_of', 'updated_at']
-                );
+        $today = now('UTC')->addDay()->toDateString();
+        $series = [];
+
+        foreach ($lines as $line) {
+            $cols = str_getcsv($line, escape: '');
+            $dateStr = isset($cols[$dateIdx]) ? trim((string) $cols[$dateIdx]) : '';
+            $openVal = $cols[$openIdx] ?? null;
+
+            if ($this->normalizeDate($dateStr) === null || $dateStr > $today || ! $this->positive($openVal)) {
+                continue;
             }
-        } catch (Throwable $exception) {
-            report($exception);
+
+            $series[$dateStr] = [
+                'open' => (float) $openVal,
+                'open_at' => null,
+                'source' => 'Stooq',
+            ];
         }
+
+        if ($series === []) {
+            throw new UnexpectedValueException('No valid XAUUSD daily open rows in Stooq CSV.');
+        }
+
+        ksort($series, SORT_STRING);
+        if (count($series) > self::MAX_HISTORY_DAYS) {
+            $series = array_slice($series, -self::MAX_HISTORY_DAYS, null, true);
+        }
+
+        return $series;
     }
 
-    private function persistDailyOpen(array $quote, string $timezone): void
+    private function fetchYahooHistory(string $url, string $timezone): array
     {
-        if (! $this->historyTableExists()) {
-            return;
+        $payload = Http::timeout(config('services.market_intelligence.timeout_seconds', 8))
+            ->acceptJson()
+            ->withUserAgent('Mozilla/5.0 (compatible; TradingTool/1.0)')
+            ->get($url)
+            ->throw()
+            ->json();
+
+        $result = $payload['chart']['result'][0] ?? null;
+        $timestamps = $result['timestamp'] ?? null;
+        $opens = $result['indicators']['quote'][0]['open'] ?? null;
+
+        if (! is_array($timestamps) || ! is_array($opens)) {
+            throw new UnexpectedValueException('Unexpected Yahoo Finance XAUUSD chart JSON.');
         }
 
-        try {
-            $now = now()->utc()->format('Y-m-d H:i:s');
-            $marketDate = $quote['as_of']->setTimezone($timezone)->format('Y-m-d');
+        $series = [];
+        foreach ($timestamps as $idx => $ts) {
+            $openVal = $opens[$idx] ?? null;
+            if (! is_int($ts) || $ts <= 0 || ! $this->positive($openVal)) {
+                continue;
+            }
 
-            GoldMarketHistory::query()->upsert(
-                [[
-                    'market_date' => $marketDate,
-                    'daily_open' => $quote['value'],
-                    'open_at' => $quote['as_of']->utc()->format('Y-m-d H:i:s'),
-                    'created_at' => $now,
-                    'updated_at' => $now,
-                ]],
-                ['market_date'],
-                ['daily_open', 'open_at', 'updated_at']
-            );
-        } catch (Throwable $exception) {
-            report($exception);
+            $dt = CarbonImmutable::createFromTimestampUTC($ts);
+            $dateStr = $dt->setTimezone($timezone)->format('Y-m-d');
+            $series[$dateStr] = [
+                'open' => (float) $openVal,
+                'open_at' => $dt,
+                'source' => 'Yahoo Finance',
+            ];
         }
+
+        if ($series === []) {
+            throw new UnexpectedValueException('No valid XAUUSD daily open bars in Yahoo Finance JSON.');
+        }
+
+        ksort($series, SORT_STRING);
+        if (count($series) > self::MAX_HISTORY_DAYS) {
+            $series = array_slice($series, -self::MAX_HISTORY_DAYS, null, true);
+        }
+
+        return $series;
     }
 
-    private function syncCachedQuotes(array $quotes, string $timezone): void
+    private function formatHistoryRow(string $date, ?float $gvz, ?array $openEntry, string $timezone): array
     {
-        $gvz = $quotes['gvz']['quote'] ?? null;
-        if ($gvz && isset($gvz['value'], $gvz['as_of'])) {
-            $exists = GoldMarketHistory::query()
-                ->whereDate('market_date', $gvz['as_of']->format('Y-m-d'))
-                ->whereNotNull('gvz_value')
-                ->exists();
-            if (! $exists) {
-                $this->persistGvzRows([$gvz]);
+        $dateObj = CarbonImmutable::createFromFormat('!Y-m-d', $date, $timezone);
+        $open = $openEntry['open'] ?? null;
+        $openAt = isset($openEntry['open_at']) && $openEntry['open_at'] instanceof CarbonImmutable
+            ? $openEntry['open_at']->setTimezone($timezone)->locale('id')
+            : null;
+        $dateDisplay = $dateObj ? $dateObj->locale('id')->translatedFormat('j M Y') : $date;
+
+        return [
+            'date' => $date,
+            'date_display' => $dateDisplay,
+            'gvz_value' => $gvz,
+            'gvz_formatted' => $gvz !== null ? number_format($gvz, 2, ',', '.') : null,
+            'gvz_raw' => $gvz !== null ? $this->trimZeros(number_format($gvz, 4, '.', '')) : null,
+            'gvz_as_of' => $gvz !== null ? $date : null,
+            'gvz_as_of_display' => $gvz !== null ? $dateDisplay : null,
+            'daily_open' => $open,
+            'daily_open_formatted' => $open !== null ? number_format((float) $open, 3, ',', '.') : null,
+            'daily_open_raw' => $open !== null ? $this->trimZeros(number_format((float) $open, 6, '.', '')) : null,
+            'open_source' => $openEntry['source'] ?? null,
+            'open_at_iso' => $openAt?->toIso8601String(),
+            'open_at_display' => $openAt?->translatedFormat('j M Y · H:i T')
+                ?? ($open !== null && isset($openEntry['source']) ? $dateDisplay.' · '.$openEntry['source'] : null),
+        ];
+    }
+
+    private function findNearestGvz(array $allDatesDesc, array $mergedByDate, string $selectedDate): ?array
+    {
+        foreach ($allDatesDesc as $d) {
+            if ($d <= $selectedDate && ($mergedByDate[$d]['gvz_raw'] ?? null) !== null) {
+                return $mergedByDate[$d];
             }
         }
 
-        $open = $quotes['open']['quote'] ?? null;
-        if ($open && isset($open['value'], $open['as_of'])) {
-            $openDate = $open['as_of']->setTimezone($timezone)->format('Y-m-d');
-            $exists = GoldMarketHistory::query()
-                ->whereDate('market_date', $openDate)
-                ->whereNotNull('daily_open')
-                ->exists();
-            if (! $exists) {
-                $this->persistDailyOpen($open, $timezone);
-            }
-        }
+        return null;
     }
 
     private function formatLatestSummary(array $quotes, string $timezone): array
@@ -284,46 +398,6 @@ class GoldMarketService
             'daily_open_raw' => $open ? $this->trimZeros(number_format((float) $open['value'], 6, '.', '')) : null,
             'open_at_display' => $openedAt?->translatedFormat('j M Y · H:i T'),
         ];
-    }
-
-    private function fallbackHistoryPayload(
-        array $quotes,
-        string $timezone,
-        ?string $date,
-        ?string $from,
-        ?string $to,
-        bool $onlyWithOpen
-    ): array {
-        $latest = $this->formatLatestSummary($quotes, $timezone);
-        $fallbackDate = $date ?? now($timezone)->toDateString();
-
-        return [
-            'timezone' => $timezone,
-            'selected_date' => $fallbackDate,
-            'filters' => [
-                'date' => $date ?? '',
-                'from' => $from ?? '',
-                'to' => $to ?? '',
-                'only_open' => $onlyWithOpen,
-            ],
-            'gvz_stale' => (bool) ($quotes['gvz']['stale'] ?? false),
-            'open_stale' => (bool) ($quotes['open']['stale'] ?? false),
-            'selected' => null,
-            'nearest_gvz' => null,
-            'latest' => $latest,
-            'records' => [],
-            'total_records' => 0,
-            'date_bounds' => ['min' => null, 'max' => null],
-        ];
-    }
-
-    private function historyTableExists(): bool
-    {
-        try {
-            return Schema::hasTable('gold_market_histories');
-        } catch (Throwable) {
-            return false;
-        }
     }
 
     private function normalizeDate(?string $value): ?string
