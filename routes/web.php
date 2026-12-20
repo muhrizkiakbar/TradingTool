@@ -7,6 +7,7 @@ use App\Http\Controllers\TradingTool\VolatilityController;
 use App\Http\Controllers\TradingTool\ExpectedMoveController;
 use App\Http\Controllers\TradingTool\ExpectedMoveSnapshotController;
 use App\Http\Controllers\TradingJournalController;
+use App\Http\Controllers\MarketIntelligenceController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -44,6 +45,9 @@ Route::middleware(['auth'])->group(function () {
 
     Route::get('/trading-journals', [TradingJournalController::class, 'index'])
         ->name('trading-journals.index');
+
+    Route::get('/market-intelligence', MarketIntelligenceController::class)
+        ->name('market-intelligence.index');
 
     Route::post('/trading-journals', [TradingJournalController::class, 'store'])
         ->name('trading-journals.store');

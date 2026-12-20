@@ -35,4 +35,22 @@ return [
         ],
     ],
 
+    'market_intelligence' => [
+        'calendar_url' => env('MARKET_CALENDAR_URL', 'https://nfs.faireconomy.media/ff_calendar_thisweek.json'),
+        'news_feeds' => [
+            [
+                'name' => 'MarketWatch',
+                'url' => env('MARKET_NEWS_MARKETWATCH_URL', 'https://feeds.content.dowjones.io/public/rss/mw_topstories'),
+            ],
+            [
+                'name' => 'CNBC',
+                'url' => env('MARKET_NEWS_CNBC_URL', 'https://www.cnbc.com/id/100003114/device/rss/rss.html'),
+            ],
+        ],
+        'timezone' => env('MARKET_TIMEZONE', 'Asia/Makassar'),
+        'cache_minutes' => (int) env('MARKET_CACHE_MINUTES', 10),
+        'timeout_seconds' => (int) env('MARKET_HTTP_TIMEOUT', 8),
+        'news_limit' => (int) env('MARKET_NEWS_LIMIT', 12),
+    ],
+
 ];

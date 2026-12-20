@@ -4,13 +4,14 @@
         request()->routeIs('trading-tool.algerian.*') => 'Algerian',
         request()->routeIs('trading-tool.volatility.*') => 'Volatility',
         request()->routeIs('trading-tool.expected-move.*') => 'Market Maker Level',
+        request()->routeIs('market-intelligence.*') => 'Market Intelligence',
         request()->routeIs('cheatsheet.rsi.*') => 'RSI + Stochastic',
         request()->routeIs('cheatsheet.algerian.*') => 'Teknik Algerian',
         request()->routeIs('cheatsheet.volatility.*') => 'Ilmu Volatilitas',
         request()->routeIs('profile.*') => 'Profil Akun',
         default => 'Trading Journal',
     };
-    $pageCategory = request()->routeIs('cheatsheet.*') ? 'Referensi strategi' : (request()->routeIs('trading-tool.*') ? 'Kalkulator trading' : 'Ruang kerja pribadi');
+    $pageCategory = request()->routeIs('cheatsheet.*') ? 'Referensi strategi' : (request()->routeIs('trading-tool.*') ? 'Kalkulator trading' : (request()->routeIs('market-intelligence.*') ? 'Konteks pasar' : 'Ruang kerja pribadi'));
 @endphp
 <!DOCTYPE html>
 <html lang="id">

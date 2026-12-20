@@ -17,6 +17,15 @@
         @case('activity')
             <path d="M3 12h4l3-8 4 16 3-8h4" />
             @break
+        @case('calendar')
+            <rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01" />
+            @break
+        @case('news')
+            <path d="M4 5h13v14H4zM17 8h3v10a1 1 0 0 1-1 1h-2M7 9h7M7 13h7M7 17h4" />
+            @break
+        @case('globe')
+            <circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18" />
+            @break
         @case('target')
             <circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="4" /><path d="M12 10v4m-2-2h4" />
             @break
