@@ -17,12 +17,15 @@ class MarketIntelligenceService
 
     private const NEWS_CACHE_KEY = 'market-intelligence.news.v1';
 
+    public function __construct(private readonly GoldMarketService $gold) {}
+
     public function dashboard(): array
     {
         $calendar = $this->calendar();
         $news = $this->news();
 
         return [
+            'gold' => $this->gold->quotes(),
             'events' => $calendar['items'],
             'calendarAvailable' => $calendar['available'],
             'newsItems' => $news['items'],

@@ -36,6 +36,8 @@ return [
     ],
 
     'market_intelligence' => [
+        'gvz_url' => env('MARKET_GVZ_URL', 'https://cdn.cboe.com/api/global/us_indices/daily_prices/GVZ_History.csv'),
+        'gold_open_url' => env('MARKET_GOLD_OPEN_URL', 'https://scanner.tradingview.com/symbol'),
         'calendar_url' => env('MARKET_CALENDAR_URL', 'https://nfs.faireconomy.media/ff_calendar_thisweek.json'),
         'news_feeds' => [
             [

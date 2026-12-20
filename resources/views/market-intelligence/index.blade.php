@@ -16,7 +16,7 @@
 <x-app-layout>
     <x-slot name="header">
         <div class="flex flex-wrap items-end justify-between gap-3">
-            <div><h1>Market Intelligence</h1><p class="mt-1">Kalender ekonomi dan berita untuk persiapan sesi trading.</p></div>
+            <div><h1>Market Intelligence</h1><p class="mt-1">Acuan emas, kalender ekonomi, dan berita untuk persiapan sesi trading.</p></div>
             <p class="flex items-center gap-2 text-sm text-slate-600"><x-icon name="calendar" class="h-4 w-4" />{{ $updatedAt->locale('id')->translatedFormat('l, j F Y') }}</p>
         </div>
     </x-slot>
@@ -47,6 +47,7 @@
             <a href="#economic-calendar-title" class="ui-button ui-button--secondary"><x-icon name="calendar" class="h-4 w-4" />Kalender</a>
             <a href="#market-news-title" class="ui-button ui-button--secondary"><x-icon name="news" class="h-4 w-4" />Berita pasar</a>
         </nav>
+        @include('market-intelligence.gold')
         <div class="mi-columns grid items-start gap-5">
             @include('market-intelligence.calendar')
             @include('market-intelligence.news')
