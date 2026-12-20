@@ -12,6 +12,10 @@ class GoldMarketService
 {
     private const MAX_HISTORY_DAYS = 730;
 
+    private const GVZ_SERIES_CACHE_KEY = 'market-intelligence.gold.gvz-series.v2';
+
+    private const OPEN_HISTORY_CACHE_KEY = 'open-history.v2';
+
     public function quotes(): array
     {
         return [
@@ -36,7 +40,7 @@ class GoldMarketService
         $cleanFrom = $this->normalizeDate($from);
         $cleanTo = $this->normalizeDate($to);
 
-        $gvzSeriesResult = $this->gvzSeries();
+        $gvzSeriesResult = $this->gvzSeries($timezone);
         $openSeriesResult = $this->openHistorySeries($timezone);
 
         $gvzSeries = $gvzSeriesResult['quote'] ?? [];
@@ -142,32 +146,53 @@ class GoldMarketService
         return $result;
     }
 
-    private function gvzSeries(): array
+    private function gvzSeries(string $timezone): array
     {
-        $key = 'market-intelligence.gold.gvz-series.v1';
-        if (($cached = Cache::get($key)) !== null) {
+        if (($cached = Cache::get(self::GVZ_SERIES_CACHE_KEY)) !== null) {
             return $cached;
         }
 
-        // Trigger gvzClose() via cached('gvz') if needed, which populates gvz-series in the same call.
-        $this->cached('gvz', fn () => $this->gvzClose());
+        // Fetch directly so a pre-existing single-quote cache in gvz.v1 cannot starve history.
+        try {
+            $latest = $this->gvzClose();
+            $ttl = now()->addMinutes(max(1, (int) config('services.market_intelligence.cache_minutes', 10)));
+            Cache::put('market-intelligence.gold.gvz.v1.last-known', $latest, now()->addDays(7));
+            Cache::put('market-intelligence.gold.gvz.v1', ['quote' => $latest, 'stale' => false], $ttl);
 
-        if (($cachedAfterFetch = Cache::get($key)) !== null) {
-            return $cachedAfterFetch;
+            if (($populated = Cache::get(self::GVZ_SERIES_CACHE_KEY)) !== null) {
+                return $populated;
+            }
+        } catch (Throwable $exception) {
+            report($exception);
         }
 
-        $fallback = Cache::get($key.'.last-known');
+        $fallbackUrl = trim((string) config('services.market_intelligence.gvz_fallback_url', ''));
+        if ($fallbackUrl !== '') {
+            try {
+                $series = $this->fetchYahooSeries($fallbackUrl, 'America/New_York', 'close');
+                $ttl = now()->addMinutes(max(1, (int) config('services.market_intelligence.cache_minutes', 10)));
+                $result = ['quote' => $series, 'stale' => false];
+                Cache::put(self::GVZ_SERIES_CACHE_KEY.'.last-known', $series, now()->addDays(7));
+                Cache::put(self::GVZ_SERIES_CACHE_KEY, $result, $ttl);
 
-        return ['quote' => is_array($fallback) ? $fallback : [], 'stale' => is_array($fallback)];
+                return $result;
+            } catch (Throwable $exception) {
+                report($exception);
+            }
+        }
+
+        $lastKnown = Cache::get(self::GVZ_SERIES_CACHE_KEY.'.last-known');
+
+        return ['quote' => is_array($lastKnown) ? $lastKnown : [], 'stale' => is_array($lastKnown)];
     }
 
     private function openHistorySeries(string $timezone): array
     {
-        return $this->cached('open-history', function () use ($timezone): array {
+        return $this->cached(self::OPEN_HISTORY_CACHE_KEY, function () use ($timezone): array {
             $primaryUrl = trim((string) config('services.market_intelligence.gold_open_history_url', ''));
             if ($primaryUrl !== '') {
                 try {
-                    return $this->fetchStooqHistory($primaryUrl);
+                    return $this->fetchBinanceKlines($primaryUrl, $timezone);
                 } catch (Throwable $exception) {
                     report($exception);
                 }
@@ -175,7 +200,7 @@ class GoldMarketService
 
             $fallbackUrl = trim((string) config('services.market_intelligence.gold_open_history_fallback_url', ''));
             if ($fallbackUrl !== '') {
-                return $this->fetchYahooHistory($fallbackUrl, $timezone);
+                return $this->fetchYahooOpenSeries($fallbackUrl, $timezone);
             }
 
             throw new UnexpectedValueException('No external XAU/USD daily history URL configured.');
@@ -184,10 +209,15 @@ class GoldMarketService
 
     private function gvzClose(): array
     {
-        $csv = Http::timeout(config('services.market_intelligence.timeout_seconds', 8))->accept('text/csv')
-            ->get(config('services.market_intelligence.gvz_url'))->throw()->body();
+        $csv = Http::timeout(config('services.market_intelligence.timeout_seconds', 8))
+            ->accept('text/csv')
+            ->withUserAgent('Mozilla/5.0 (compatible; TradingTool/1.0)')
+            ->get(config('services.market_intelligence.gvz_url'))
+            ->throw()
+            ->body();
+
         $lines = preg_split('/\r\n|\r|\n/', trim($csv));
-        $header = str_getcsv(ltrim(array_shift($lines), "\xEF\xBB\xBF"), escape: '');
+        $header = str_getcsv(ltrim((string) array_shift($lines), "\xEF\xBB\xBF"), escape: '');
         if (! in_array($header, [['DATE', 'GVZ'], ['DATE', 'CLOSE']], true)) {
             throw new UnexpectedValueException('Unexpected Cboe GVZ CSV header.');
         }
@@ -221,8 +251,8 @@ class GoldMarketService
         }
 
         $ttl = now()->addMinutes(max(1, (int) config('services.market_intelligence.cache_minutes', 10)));
-        Cache::put('market-intelligence.gold.gvz-series.v1.last-known', $series, now()->addDays(7));
-        Cache::put('market-intelligence.gold.gvz-series.v1', ['quote' => $series, 'stale' => false], $ttl);
+        Cache::put(self::GVZ_SERIES_CACHE_KEY.'.last-known', $series, now()->addDays(7));
+        Cache::put(self::GVZ_SERIES_CACHE_KEY, ['quote' => $series, 'stale' => false], $ttl);
 
         return $latest;
     }
@@ -245,50 +275,36 @@ class GoldMarketService
         return ['value' => (float) $bar['open'], 'as_of' => CarbonImmutable::createFromTimestampUTC($time)];
     }
 
-    private function fetchStooqHistory(string $url): array
+    private function fetchBinanceKlines(string $url, string $timezone): array
     {
-        $csv = Http::timeout(config('services.market_intelligence.timeout_seconds', 8))
-            ->accept('text/csv')
+        $klines = Http::timeout(config('services.market_intelligence.timeout_seconds', 8))
+            ->acceptJson()
             ->withUserAgent('TradingTool/1.0')
             ->get($url)
             ->throw()
-            ->body();
+            ->json();
 
-        $lines = preg_split('/\r\n|\r|\n/', trim($csv));
-        if (! is_array($lines) || count($lines) < 2) {
-            throw new UnexpectedValueException('Empty Stooq XAUUSD CSV.');
+        if (! is_array($klines) || $klines === []) {
+            throw new UnexpectedValueException('Empty Binance XAUUSDT klines.');
         }
 
-        $rawHeader = str_getcsv(ltrim((string) array_shift($lines), "\xEF\xBB\xBF"), escape: '');
-        $header = array_map(fn ($col) => strtolower(trim((string) $col)), $rawHeader);
-        $dateIdx = array_search('date', $header, true);
-        $openIdx = array_search('open', $header, true);
-
-        if ($dateIdx === false || $openIdx === false) {
-            throw new UnexpectedValueException('Unexpected Stooq XAUUSD CSV header.');
-        }
-
-        $today = now('UTC')->addDay()->toDateString();
         $series = [];
-
-        foreach ($lines as $line) {
-            $cols = str_getcsv($line, escape: '');
-            $dateStr = isset($cols[$dateIdx]) ? trim((string) $cols[$dateIdx]) : '';
-            $openVal = $cols[$openIdx] ?? null;
-
-            if ($this->normalizeDate($dateStr) === null || $dateStr > $today || ! $this->positive($openVal)) {
+        foreach ($klines as $kline) {
+            if (! is_array($kline) || ! isset($kline[0], $kline[1]) || ! is_numeric($kline[0]) || ! $this->positive($kline[1])) {
                 continue;
             }
 
+            $dt = CarbonImmutable::createFromTimestampUTC((int) floor(((float) $kline[0]) / 1000));
+            $dateStr = $dt->setTimezone($timezone)->format('Y-m-d');
             $series[$dateStr] = [
-                'open' => (float) $openVal,
-                'open_at' => null,
-                'source' => 'Stooq',
+                'open' => (float) $kline[1],
+                'open_at' => $dt,
+                'source' => 'Binance XAUUSDT',
             ];
         }
 
         if ($series === []) {
-            throw new UnexpectedValueException('No valid XAUUSD daily open rows in Stooq CSV.');
+            throw new UnexpectedValueException('No valid XAUUSDT daily open bars in Binance response.');
         }
 
         ksort($series, SORT_STRING);
@@ -299,7 +315,26 @@ class GoldMarketService
         return $series;
     }
 
-    private function fetchYahooHistory(string $url, string $timezone): array
+    private function fetchYahooOpenSeries(string $url, string $timezone): array
+    {
+        $raw = $this->fetchYahooSeries($url, $timezone, 'open');
+        $series = [];
+
+        foreach ($raw as $dateStr => $openVal) {
+            $series[$dateStr] = [
+                'open' => $openVal,
+                'open_at' => null,
+                'source' => 'Yahoo GC=F',
+            ];
+        }
+
+        return $series;
+    }
+
+    /**
+     * @return array<string, float>
+     */
+    private function fetchYahooSeries(string $url, string $timezone, string $field = 'close'): array
     {
         $payload = Http::timeout(config('services.market_intelligence.timeout_seconds', 8))
             ->acceptJson()
@@ -310,30 +345,26 @@ class GoldMarketService
 
         $result = $payload['chart']['result'][0] ?? null;
         $timestamps = $result['timestamp'] ?? null;
-        $opens = $result['indicators']['quote'][0]['open'] ?? null;
+        $values = $result['indicators']['quote'][0][$field] ?? null;
 
-        if (! is_array($timestamps) || ! is_array($opens)) {
-            throw new UnexpectedValueException('Unexpected Yahoo Finance XAUUSD chart JSON.');
+        if (! is_array($timestamps) || ! is_array($values)) {
+            throw new UnexpectedValueException('Unexpected Yahoo Finance chart JSON.');
         }
 
         $series = [];
         foreach ($timestamps as $idx => $ts) {
-            $openVal = $opens[$idx] ?? null;
-            if (! is_int($ts) || $ts <= 0 || ! $this->positive($openVal)) {
+            $val = $values[$idx] ?? null;
+            if (! is_int($ts) || $ts <= 0 || ! $this->positive($val)) {
                 continue;
             }
 
             $dt = CarbonImmutable::createFromTimestampUTC($ts);
             $dateStr = $dt->setTimezone($timezone)->format('Y-m-d');
-            $series[$dateStr] = [
-                'open' => (float) $openVal,
-                'open_at' => $dt,
-                'source' => 'Yahoo Finance',
-            ];
+            $series[$dateStr] = (float) $val;
         }
 
         if ($series === []) {
-            throw new UnexpectedValueException('No valid XAUUSD daily open bars in Yahoo Finance JSON.');
+            throw new UnexpectedValueException('No valid Yahoo Finance historical bars.');
         }
 
         ksort($series, SORT_STRING);

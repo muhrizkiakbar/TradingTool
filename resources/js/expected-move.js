@@ -760,6 +760,28 @@ export default function expectedMoveCalculator() {
             return this.fetchGoldHistory({ date: this.goldDate });
         },
 
+        stepGoldDate(deltaDays) {
+            const current = this.goldDate || this.goldHistory.selected_date || this.todayDate;
+            if (!current) return false;
+
+            const records = Array.isArray(this.goldHistory.records) ? this.goldHistory.records : [];
+            const idx = records.findIndex((row) => row.date === current);
+            if (idx >= 0) {
+                const targetIdx = idx - deltaDays;
+                if (targetIdx >= 0 && targetIdx < records.length) {
+                    return this.selectGoldDate(records[targetIdx].date);
+                }
+            }
+
+            const [y, m, d] = current.split('-').map(Number);
+            if (!y || !m || !d) return false;
+            const shifted = new Date(Date.UTC(y, m - 1, d + deltaDays));
+            const nextIso = shifted.toISOString().slice(0, 10);
+            if (this.todayDate && nextIso > this.todayDate) return false;
+
+            return this.selectGoldDate(nextIso);
+        },
+
         resetGoldDateFilters() {
             this.goldDate = '';
             this.goldFrom = '';

@@ -57,20 +57,27 @@
                 <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
                     <div>
                         <h2 id="em-gold-history-heading" class="text-lg font-bold text-slate-900">Acuan Emas: GVZ &amp; Daily Open XAU/USD</h2>
-                        <p class="mt-1 text-sm text-slate-500">Data eksternal Cboe GVZ dan XAU/USD harian (OANDA / Stooq / Yahoo Finance) yang bisa difilter berdasarkan tanggal.</p>
+                        <p class="mt-1 text-sm text-slate-500">Data eksternal Cboe GVZ / Yahoo ^GVZ dan XAU/USD harian (OANDA / Binance XAUUSDT / Yahoo GC=F) dengan filter tanggal.</p>
                     </div>
                     <div class="flex flex-wrap items-end gap-2">
                         <div>
                             <label for="em-gold-date" class="block text-xs font-semibold text-slate-700">Filter tanggal</label>
-                            <input
-                                id="em-gold-date"
-                                type="date"
-                                x-model="goldDate"
-                                :min="goldHistory.date_bounds?.min || null"
-                                :max="goldHistory.date_bounds?.max || null"
-                                @change="fetchGoldHistory()"
-                                class="form-input mt-1 font-mono text-sm"
-                            >
+                            <div class="mt-1 flex items-center gap-2">
+                                <button type="button" @click="stepGoldDate(-1)" :disabled="loadingGoldHistory" aria-label="Tanggal sebelumnya" title="Tanggal sebelumnya" class="ui-icon-button">
+                                    <x-icon name="arrow-left" class="h-4 w-4" />
+                                </button>
+                                <input
+                                    id="em-gold-date"
+                                    type="date"
+                                    x-model="goldDate"
+                                    :max="todayDate || null"
+                                    @change="fetchGoldHistory()"
+                                    class="form-input font-mono text-sm"
+                                >
+                                <button type="button" @click="stepGoldDate(1)" :disabled="loadingGoldHistory || (todayDate && goldDate >= todayDate)" aria-label="Tanggal berikutnya" title="Tanggal berikutnya" class="ui-icon-button">
+                                    <x-icon name="arrow-right" class="h-4 w-4" />
+                                </button>
+                            </div>
                         </div>
                         <button type="button" @click="resetGoldDateFilters()" :disabled="loadingGoldHistory" class="ui-button ui-button--secondary">
                             Terbaru
