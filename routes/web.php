@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\CheatSheetController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ExpectedMovePotentialAreaController;
 use App\Http\Controllers\TradingTool\StdDevController;
 use App\Http\Controllers\TradingTool\AlgerianController;
 use App\Http\Controllers\TradingTool\VolatilityController;
@@ -16,9 +18,12 @@ Route::get('/', function () {
 
 Route::middleware(['auth'])->group(function () {
 
-    Route::get('/dashboard', function () {
-        return redirect()->route('trading-journals.index');
-    })->name('dashboard');
+    Route::get('/dashboard', DashboardController::class)->name('dashboard');
+    Route::get('/dashboard/snapshots', [DashboardController::class, 'snapshots'])->name('dashboard.snapshots');
+    Route::get('/dashboard/compare', [DashboardController::class, 'compare'])->name('dashboard.compare');
+    Route::post('/dashboard/potential-areas', [ExpectedMovePotentialAreaController::class, 'store'])->name('dashboard.potential-areas.store');
+    Route::patch('/dashboard/potential-areas/{potentialArea}', [ExpectedMovePotentialAreaController::class, 'update'])->name('dashboard.potential-areas.update');
+    Route::delete('/dashboard/potential-areas/{potentialArea}', [ExpectedMovePotentialAreaController::class, 'destroy'])->name('dashboard.potential-areas.destroy');
 
 
     Route::get('/trading-tool/stddev', [StdDevController::class, 'stddev'])

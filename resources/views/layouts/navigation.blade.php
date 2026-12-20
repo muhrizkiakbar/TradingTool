@@ -10,7 +10,8 @@
     <nav class="workspace-navigation" aria-label="Menu utama">
         <div class="workspace-nav-section">
             <p class="workspace-nav-label">Workspace</p>
-            <x-workspace-nav-link :href="route('trading-journals.index')" :active="request()->routeIs('trading-journals.*', 'dashboard')" icon="journal" label="Trading Journal" />
+            <x-workspace-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')" icon="home" label="Dashboard" />
+            <x-workspace-nav-link :href="route('trading-journals.index')" :active="request()->routeIs('trading-journals.*')" icon="journal" label="Trading Journal" />
             <x-workspace-nav-link :href="route('market-intelligence.index')" :active="request()->routeIs('market-intelligence.*')" icon="globe" label="Market Intelligence" />
         </div>
         <div class="workspace-nav-section">

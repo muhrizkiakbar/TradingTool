@@ -1,5 +1,6 @@
 @php
     $pageTitle = match (true) {
+        request()->routeIs('dashboard') => 'Dashboard',
         request()->routeIs('trading-tool.stddev.*') => 'StdDev + Stochastic',
         request()->routeIs('trading-tool.algerian.*') => 'Algerian',
         request()->routeIs('trading-tool.volatility.*') => 'Volatility',
@@ -11,7 +12,7 @@
         request()->routeIs('profile.*') => 'Profil Akun',
         default => 'Trading Journal',
     };
-    $pageCategory = request()->routeIs('cheatsheet.*') ? 'Referensi strategi' : (request()->routeIs('trading-tool.*') ? 'Kalkulator trading' : (request()->routeIs('market-intelligence.*') ? 'Konteks pasar' : 'Ruang kerja pribadi'));
+    $pageCategory = request()->routeIs('cheatsheet.*') ? 'Referensi strategi' : (request()->routeIs('trading-tool.*') ? 'Kalkulator trading' : (request()->routeIs('market-intelligence.*') ? 'Konteks pasar' : (request()->routeIs('dashboard') ? 'Ringkasan workspace' : 'Ruang kerja pribadi')));
 @endphp
 <!DOCTYPE html>
 <html lang="id">
