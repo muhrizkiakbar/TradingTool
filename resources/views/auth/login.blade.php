@@ -20,5 +20,4 @@
         </div>
         <x-primary-button class="w-full">Masuk ke workspace <x-icon name="arrow-right" class="h-4 w-4" /></x-primary-button>
     </form>
-    @if (Route::has('register'))<p class="mt-6 border-t border-slate-100 pt-5 text-center text-sm text-slate-500">Belum punya akun? <a class="auth-link" href="{{ route('register') }}">Buat akun</a></p>@endif
 </x-guest-layout>

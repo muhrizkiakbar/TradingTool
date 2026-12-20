@@ -26,6 +26,7 @@ class MarketIntelligenceService
             'events' => $calendar['items'],
             'calendarAvailable' => $calendar['available'],
             'newsItems' => $news['items'],
+            'newsSources' => config('services.market_intelligence.news_feeds', []),
             'newsAvailable' => $news['available'],
             'timezone' => config('services.market_intelligence.timezone', 'Asia/Makassar'),
             'updatedAt' => now(config('services.market_intelligence.timezone', 'Asia/Makassar')),

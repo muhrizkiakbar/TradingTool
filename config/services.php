@@ -40,11 +40,39 @@ return [
         'news_feeds' => [
             [
                 'name' => 'MarketWatch',
+                'site' => 'https://www.marketwatch.com/',
+                'focus' => 'Saham dan ekonomi AS',
                 'url' => env('MARKET_NEWS_MARKETWATCH_URL', 'https://feeds.content.dowjones.io/public/rss/mw_topstories'),
             ],
             [
                 'name' => 'CNBC',
+                'site' => 'https://www.cnbc.com/markets/',
+                'focus' => 'Bursa global dan perusahaan',
                 'url' => env('MARKET_NEWS_CNBC_URL', 'https://www.cnbc.com/id/100003114/device/rss/rss.html'),
+            ],
+            [
+                'name' => 'Bloomberg Markets',
+                'site' => 'https://www.bloomberg.com/markets',
+                'focus' => 'Pasar global dan ekonomi makro',
+                'url' => env('MARKET_NEWS_BLOOMBERG_URL', 'https://feeds.bloomberg.com/markets/news.rss'),
+            ],
+            [
+                'name' => 'FXStreet',
+                'site' => 'https://www.fxstreet.com/news',
+                'focus' => 'Forex dan komoditas',
+                'url' => env('MARKET_NEWS_FXSTREET_URL', 'https://www.fxstreet.com/rss/news'),
+            ],
+            [
+                'name' => 'Investing.com',
+                'site' => 'https://www.investing.com/news/forex-news',
+                'focus' => 'Berita mata uang',
+                'url' => env('MARKET_NEWS_INVESTING_URL', 'https://www.investing.com/rss/news_1.rss'),
+            ],
+            [
+                'name' => 'CNBC Indonesia',
+                'site' => 'https://www.cnbcindonesia.com/market',
+                'focus' => 'IHSG, emiten, dan rupiah',
+                'url' => env('MARKET_NEWS_CNBC_INDONESIA_URL', 'https://www.cnbcindonesia.com/market/rss'),
             ],
         ],
         'timezone' => env('MARKET_TIMEZONE', 'Asia/Makassar'),
