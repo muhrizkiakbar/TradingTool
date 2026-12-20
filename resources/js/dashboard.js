@@ -56,6 +56,7 @@ export default function dashboardWorkspace() {
         gridFilter: 'all',
         toleranceInput: '',
         confluenceTab: 'confluence',
+        confluenceSort: 'price_desc',
         nonConfluenceKeyOnly: true,
 
         areaStatusFilter: 'all',
@@ -171,12 +172,35 @@ export default function dashboardWorkspace() {
             return rows;
         },
 
+        sortByConfluenceMode(items, getHigh, getLow) {
+            const list = [...items];
+            if (this.confluenceSort === 'price_desc') {
+                return list.sort((a, b) => (Number(getHigh(b)) - Number(getHigh(a))) || (Number(getLow(b)) - Number(getLow(a))));
+            }
+            if (this.confluenceSort === 'price_asc') {
+                return list.sort((a, b) => (Number(getLow(a)) - Number(getLow(b))) || (Number(getHigh(a)) - Number(getHigh(b))));
+            }
+            return list;
+        },
+
+        get sortedConfluences() {
+            return this.sortByConfluenceMode(
+                this.comparison.confluences || [],
+                (cluster) => cluster.price_high,
+                (cluster) => cluster.price_low,
+            );
+        },
+
         get filteredNonConfluences() {
             const items = this.comparison.non_confluences || [];
-            if (this.nonConfluenceKeyOnly) {
-                return items.filter((item) => Boolean(item.is_key_level));
-            }
-            return items;
+            const filtered = this.nonConfluenceKeyOnly
+                ? items.filter((item) => Boolean(item.is_key_level))
+                : items;
+            return this.sortByConfluenceMode(
+                filtered,
+                (item) => item.price,
+                (item) => item.price,
+            );
         },
 
         get filteredAreas() {

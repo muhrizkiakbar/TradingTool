@@ -275,13 +275,23 @@
                                 <p x-show="confluenceTab === 'confluence'" class="mt-0.5 text-xs text-slate-600">Level dari minimal 2 snapshot berbeda yang berdekatan dalam batas toleransi harga.</p>
                                 <p x-show="confluenceTab === 'non_confluence'" class="mt-0.5 text-xs text-slate-600">Level yang tidak bertemu level snapshot lain dalam batas toleransi harga (area terisolasi).</p>
                             </div>
-                            <form @submit.prevent="applyTolerance()" class="flex flex-wrap items-end gap-2">
+                            <div class="flex flex-wrap items-end gap-2">
                                 <div>
-                                    <label for="dash-tolerance" class="block text-[11px] font-semibold text-slate-600">Toleransi jarak harga</label>
-                                    <input id="dash-tolerance" x-model="toleranceInput" type="number" step="any" min="0.00001" class="form-input mt-1 w-32 font-mono text-xs">
+                                    <label for="dash-confluence-sort" class="block text-[11px] font-semibold text-slate-600">Urutkan</label>
+                                    <select id="dash-confluence-sort" x-model="confluenceSort" class="form-input mt-1 w-52 text-xs">
+                                        <option value="price_desc">Harga Tertinggi &rarr; Terendah</option>
+                                        <option value="price_asc">Harga Terendah &rarr; Tertinggi</option>
+                                        <option value="priority">Prioritas Utama</option>
+                                    </select>
                                 </div>
-                                <button type="submit" :disabled="loadingComparison" class="ui-button ui-button--secondary text-xs">Perbarui</button>
-                            </form>
+                                <form @submit.prevent="applyTolerance()" class="flex flex-wrap items-end gap-2">
+                                    <div>
+                                        <label for="dash-tolerance" class="block text-[11px] font-semibold text-slate-600">Toleransi jarak harga</label>
+                                        <input id="dash-tolerance" x-model="toleranceInput" type="number" step="any" min="0.00001" class="form-input mt-1 w-32 font-mono text-xs">
+                                    </div>
+                                    <button type="submit" :disabled="loadingComparison" class="ui-button ui-button--secondary text-xs">Perbarui</button>
+                                </form>
+                            </div>
                         </div>
 
                         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
@@ -300,7 +310,7 @@
                                     <span
                                         :class="confluenceTab === 'confluence' ? 'bg-teal-800 text-teal-100' : 'bg-slate-100 text-slate-700'"
                                         class="rounded-md px-1.5 py-0.5 font-mono text-[11px] tabular-nums"
-                                        x-text="(comparison.confluences || []).length"
+                                        x-text="sortedConfluences.length"
                                     ></span>
                                 </button>
                                 <button
@@ -329,12 +339,12 @@
                         </div>
 
                         <div id="panel-confluence" role="tabpanel" aria-labelledby="tab-confluence" x-show="confluenceTab === 'confluence'">
-                            <p x-show="(comparison.confluences || []).length === 0" class="rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-600">
+                            <p x-show="sortedConfluences.length === 0" class="rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-600">
                                 Belum ada level yang bertemu dalam toleransi <span class="font-mono font-semibold" x-text="comparison.effective_tolerance"></span>. Anda bisa memperbesar toleransi atau menandai area manual dari tabel di bawah.
                             </p>
 
-                            <div x-show="(comparison.confluences || []).length > 0" class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-                                <template x-for="cluster in comparison.confluences" :key="cluster.key">
+                            <div x-show="sortedConfluences.length > 0" class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+                                <template x-for="cluster in sortedConfluences" :key="cluster.key">
                                     <article class="flex flex-col justify-between rounded-xl border border-teal-200 bg-white p-3.5">
                                         <div>
                                             <div class="flex flex-wrap items-center justify-between gap-2">
