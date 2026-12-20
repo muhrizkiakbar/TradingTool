@@ -264,12 +264,16 @@
                         Snapshot yang dipilih memiliki simbol berbeda (<span class="font-mono font-semibold" x-text="comparison.symbols.join(', ')"></span>). Selisih harga antar kolom dan deteksi konfluensi hanya dihitung ketika seluruh slot memakai instrumen yang sama.
                     </div>
 
-                    {{-- CONFLUENCE ZONES ACROSS SELECTED DAYS --}}
+                    {{-- CONFLUENCE & NON-CONFLUENCE ZONES ACROSS SELECTED DAYS --}}
                     <div x-cloak x-show="comparison.slots.length >= 2 && !comparison.is_mixed_symbol" class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
                         <div class="flex flex-wrap items-end justify-between gap-3">
                             <div>
-                                <h3 class="text-sm font-bold text-slate-900">Area Konfluensi Lintas Hari (<span x-text="comparison.primary_symbol"></span>)</h3>
-                                <p class="mt-0.5 text-xs text-slate-600">Level dari minimal 2 snapshot berbeda yang berdekatan dalam batas toleransi harga.</p>
+                                <h3 class="text-sm font-bold text-slate-900">
+                                    <span x-text="confluenceTab === 'confluence' ? 'Area Konfluensi Lintas Hari' : 'Area Non-Konfluensi Lintas Hari'"></span>
+                                    (<span x-text="comparison.primary_symbol"></span>)
+                                </h3>
+                                <p x-show="confluenceTab === 'confluence'" class="mt-0.5 text-xs text-slate-600">Level dari minimal 2 snapshot berbeda yang berdekatan dalam batas toleransi harga.</p>
+                                <p x-show="confluenceTab === 'non_confluence'" class="mt-0.5 text-xs text-slate-600">Level yang tidak bertemu level snapshot lain dalam batas toleransi harga (area terisolasi).</p>
                             </div>
                             <form @submit.prevent="applyTolerance()" class="flex flex-wrap items-end gap-2">
                                 <div>
@@ -280,28 +284,116 @@
                             </form>
                         </div>
 
-                        <p x-show="comparison.confluences.length === 0" class="rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-600">
-                            Belum ada level yang bertemu dalam toleransi <span class="font-mono font-semibold" x-text="comparison.effective_tolerance"></span>. Anda bisa memperbesar toleransi atau menandai area manual dari tabel di bawah.
-                        </p>
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+                            <div class="flex flex-wrap gap-2" role="tablist" aria-label="Mode deteksi konfluensi">
+                                <button
+                                    id="tab-confluence"
+                                    type="button"
+                                    role="tab"
+                                    aria-controls="panel-confluence"
+                                    :aria-selected="confluenceTab === 'confluence'"
+                                    @click="confluenceTab = 'confluence'"
+                                    :class="confluenceTab === 'confluence' ? 'border-teal-700 bg-teal-700 text-white' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100'"
+                                    class="inline-flex min-h-11 items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors"
+                                >
+                                    <span>Konfluensi (Bertemu)</span>
+                                    <span
+                                        :class="confluenceTab === 'confluence' ? 'bg-teal-800 text-teal-100' : 'bg-slate-100 text-slate-700'"
+                                        class="rounded-md px-1.5 py-0.5 font-mono text-[11px] tabular-nums"
+                                        x-text="(comparison.confluences || []).length"
+                                    ></span>
+                                </button>
+                                <button
+                                    id="tab-non-confluence"
+                                    type="button"
+                                    role="tab"
+                                    aria-controls="panel-non-confluence"
+                                    :aria-selected="confluenceTab === 'non_confluence'"
+                                    @click="confluenceTab = 'non_confluence'"
+                                    :class="confluenceTab === 'non_confluence' ? 'border-amber-700 bg-amber-700 text-white' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100'"
+                                    class="inline-flex min-h-11 items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors"
+                                >
+                                    <span>Non-Konfluensi (Tidak Bertemu)</span>
+                                    <span
+                                        :class="confluenceTab === 'non_confluence' ? 'bg-amber-800 text-amber-100' : 'bg-slate-100 text-slate-700'"
+                                        class="rounded-md px-1.5 py-0.5 font-mono text-[11px] tabular-nums"
+                                        x-text="filteredNonConfluences.length"
+                                    ></span>
+                                </button>
+                            </div>
 
-                        <div x-show="comparison.confluences.length > 0" class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-                            <template x-for="cluster in comparison.confluences" :key="cluster.key">
-                                <article class="flex flex-col justify-between rounded-xl border border-teal-200 bg-white p-3.5">
-                                    <div>
-                                        <div class="flex flex-wrap items-center justify-between gap-2">
-                                            <span class="font-mono text-sm font-bold text-slate-900" x-text="cluster.range_formatted"></span>
-                                            <span class="rounded-md border border-teal-200 bg-teal-50 px-2 py-0.5 text-[11px] font-semibold text-teal-800" x-text="cluster.snapshot_count + ' Hari Bertemu'"></span>
+                            <label x-show="confluenceTab === 'non_confluence'" for="dash-non-confluence-key" class="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                                <input id="dash-non-confluence-key" x-model="nonConfluenceKeyOnly" type="checkbox" class="h-4 w-4 rounded border-slate-300 text-teal-700 focus:ring-teal-600">
+                                <span>Hanya Key Level (Anchor/Utama/Reaksi)</span>
+                            </label>
+                        </div>
+
+                        <div id="panel-confluence" role="tabpanel" aria-labelledby="tab-confluence" x-show="confluenceTab === 'confluence'">
+                            <p x-show="(comparison.confluences || []).length === 0" class="rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-600">
+                                Belum ada level yang bertemu dalam toleransi <span class="font-mono font-semibold" x-text="comparison.effective_tolerance"></span>. Anda bisa memperbesar toleransi atau menandai area manual dari tabel di bawah.
+                            </p>
+
+                            <div x-show="(comparison.confluences || []).length > 0" class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+                                <template x-for="cluster in comparison.confluences" :key="cluster.key">
+                                    <article class="flex flex-col justify-between rounded-xl border border-teal-200 bg-white p-3.5">
+                                        <div>
+                                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                                <span class="font-mono text-sm font-bold tabular-nums text-slate-900" x-text="cluster.range_formatted"></span>
+                                                <span class="rounded-md border border-teal-200 bg-teal-50 px-2 py-0.5 text-[11px] font-semibold text-teal-800" x-text="cluster.snapshot_count + ' Hari Bertemu'"></span>
+                                            </div>
+                                            <p class="mt-1.5 text-xs leading-relaxed text-slate-600" x-text="cluster.summary"></p>
                                         </div>
-                                        <p class="mt-1.5 text-xs leading-relaxed text-slate-600" x-text="cluster.summary"></p>
-                                    </div>
-                                    <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
-                                        <span class="font-mono text-[11px] text-slate-500" x-text="'Rentang: ' + cluster.span_formatted"></span>
-                                        <button type="button" @click="markAreaFromConfluence(cluster)" class="ui-button ui-button--primary min-h-11 px-3 py-1.5 text-xs">
-                                            Tandai Area
-                                        </button>
-                                    </div>
-                                </article>
-                            </template>
+                                        <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
+                                            <span class="font-mono text-[11px] tabular-nums text-slate-500" x-text="'Rentang: ' + cluster.span_formatted"></span>
+                                            <button type="button" @click="markAreaFromConfluence(cluster)" class="ui-button ui-button--primary min-h-11 px-3 py-1.5 text-xs">
+                                                Tandai Area
+                                            </button>
+                                        </div>
+                                    </article>
+                                </template>
+                            </div>
+                        </div>
+
+                        <div id="panel-non-confluence" role="tabpanel" aria-labelledby="tab-non-confluence" x-show="confluenceTab === 'non_confluence'">
+                            <p x-show="filteredNonConfluences.length === 0" class="rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-600">
+                                Tidak ada level terisolasi yang melampaui toleransi <span class="font-mono font-semibold" x-text="comparison.effective_tolerance"></span><span x-show="nonConfluenceKeyOnly"> pada filter Key Level</span>. Kecilkan toleransi atau matikan filter Key Level untuk melihat level lain.
+                            </p>
+
+                            <div x-show="filteredNonConfluences.length > 0" class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+                                <template x-for="item in filteredNonConfluences" :key="item.key">
+                                    <article class="flex flex-col justify-between rounded-xl border border-amber-200 bg-white p-3.5">
+                                        <div>
+                                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                                <span class="font-mono text-sm font-bold tabular-nums text-slate-900" x-text="item.price_formatted"></span>
+                                                <div class="flex flex-wrap items-center gap-1.5">
+                                                    <span
+                                                        :class="{
+                                                            'border-amber-200 bg-amber-50 text-amber-800': item.tier === 'anchor',
+                                                            'border-teal-200 bg-teal-50 text-teal-800': item.tier === 'major',
+                                                            'border-sky-200 bg-sky-50 text-sky-700': item.tier === 'reaction',
+                                                            'border-rose-200 bg-rose-50 text-rose-700': item.tier === 'extreme',
+                                                            'border-slate-200 bg-slate-100 text-slate-600': item.tier === 'minor'
+                                                        }"
+                                                        class="rounded-md border px-2 py-0.5 text-[11px] font-semibold"
+                                                        x-text="item.tier_label"
+                                                    ></span>
+                                                    <span class="rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-amber-800" x-text="item.slot_label + ' · ' + item.label"></span>
+                                                </div>
+                                            </div>
+                                            <p class="mt-1.5 text-xs font-medium text-slate-700" x-text="item.date_label + ' · ' + item.snapshot_title"></p>
+                                            <p class="mt-1 text-xs leading-relaxed text-slate-600">
+                                                Level lain terdekat: <span class="font-mono text-slate-800" x-text="item.nearest_summary"></span>
+                                            </p>
+                                        </div>
+                                        <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
+                                            <span class="font-mono text-[11px] font-semibold tabular-nums text-amber-800" x-text="'Jarak: ' + item.nearest_distance_formatted"></span>
+                                            <button type="button" @click="markAreaFromNonConfluence(item)" class="ui-button ui-button--primary min-h-11 px-3 py-1.5 text-xs">
+                                                Tandai Area
+                                            </button>
+                                        </div>
+                                    </article>
+                                </template>
+                            </div>
                         </div>
                     </div>
 

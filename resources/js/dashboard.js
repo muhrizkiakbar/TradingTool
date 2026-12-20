@@ -29,6 +29,7 @@ export default function dashboardWorkspace() {
             effective_tolerance: 2.5,
             rows: [],
             confluences: [],
+            non_confluences: [],
         },
         pickerSnapshots: [],
         availableSymbols: [],
@@ -54,6 +55,8 @@ export default function dashboardWorkspace() {
         comparisonError: '',
         gridFilter: 'all',
         toleranceInput: '',
+        confluenceTab: 'confluence',
+        nonConfluenceKeyOnly: true,
 
         areaStatusFilter: 'all',
         areaFormMode: 'create',
@@ -166,6 +169,14 @@ export default function dashboardWorkspace() {
                 return rows.filter((row) => ['anchor', 'major', 'reaction'].includes(row.tier));
             }
             return rows;
+        },
+
+        get filteredNonConfluences() {
+            const items = this.comparison.non_confluences || [];
+            if (this.nonConfluenceKeyOnly) {
+                return items.filter((item) => Boolean(item.is_key_level));
+            }
+            return items;
         },
 
         get filteredAreas() {
@@ -381,6 +392,19 @@ export default function dashboardWorkspace() {
                 price_high: cluster.price_high_raw,
                 decimals: cluster.decimals,
                 source_summary: cluster.summary,
+            });
+        },
+
+        markAreaFromNonConfluence(item) {
+            this.openCreateAreaModal({
+                symbol: item.symbol,
+                title: item.suggested_title,
+                zone_type: 'watchlist',
+                status: 'active',
+                price_low: item.raw_price,
+                price_high: item.raw_price,
+                decimals: item.decimals,
+                source_summary: item.summary,
             });
         },
 
