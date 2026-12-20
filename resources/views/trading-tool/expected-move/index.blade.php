@@ -52,6 +52,188 @@
                 </div>
             </div>
 
+            {{-- GOLD REFERENCE: GVZ & DAILY OPEN + DATE HISTORY FILTER --}}
+            <section aria-labelledby="em-gold-history-heading" class="workspace-panel space-y-5">
+                <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
+                    <div>
+                        <h2 id="em-gold-history-heading" class="text-lg font-bold text-slate-900">Acuan Emas: GVZ &amp; Daily Open XAU/USD</h2>
+                        <p class="mt-1 text-sm text-slate-500">Pilih tanggal untuk melihat riwayat GVZ dan Daily Open emas lalu terapkan ke kalkulator.</p>
+                    </div>
+                    <div class="flex flex-wrap items-end gap-2">
+                        <div>
+                            <label for="em-gold-date" class="block text-xs font-semibold text-slate-700">Filter tanggal</label>
+                            <input
+                                id="em-gold-date"
+                                type="date"
+                                x-model="goldDate"
+                                :min="goldHistory.date_bounds?.min || null"
+                                :max="goldHistory.date_bounds?.max || null"
+                                @change="fetchGoldHistory()"
+                                class="form-input mt-1 font-mono text-sm"
+                            >
+                        </div>
+                        <button type="button" @click="resetGoldDateFilters()" :disabled="loadingGoldHistory" class="ui-button ui-button--secondary">
+                            Terbaru
+                        </button>
+                        <button type="button" @click="goldHistoryOpen = !goldHistoryOpen" :aria-expanded="goldHistoryOpen" class="ui-button ui-button--secondary">
+                            <x-icon name="calendar" class="h-4 w-4 text-teal-700" />
+                            <span>Riwayat (<span x-text="goldHistory.total_records ?? 0"></span>)</span>
+                        </button>
+                    </div>
+                </div>
+
+                <p x-cloak x-show="goldHistoryError" x-text="goldHistoryError" role="alert" class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800"></p>
+
+                <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
+                    <article class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <h3 class="text-sm font-bold text-slate-900">GVZ <span class="font-medium text-slate-500">· Volatilitas emas</span></h3>
+                            <span x-cloak x-show="goldHistory.gvz_stale" class="rounded border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">Tersimpan</span>
+                        </div>
+                        <template x-if="activeGoldGvz">
+                            <div>
+                                <p class="font-mono text-2xl font-bold tabular-nums text-slate-900" x-text="activeGoldGvz.gvz_formatted + '%'"></p>
+                                <p class="mt-1 text-xs text-slate-600">
+                                    <span x-show="activeGoldGvz.isNearestFallback">Hari bursa terdekat sebelum tanggal dipilih: </span>
+                                    <span x-show="!activeGoldGvz.isNearestFallback">Tanggal: </span>
+                                    <strong x-text="activeGoldGvz.gvz_as_of_display || activeGoldGvz.date_display"></strong>
+                                </p>
+                            </div>
+                        </template>
+                        <template x-if="!activeGoldGvz">
+                            <p class="text-sm text-slate-600">GVZ belum tersedia untuk tanggal ini.</p>
+                        </template>
+                        <div class="pt-1">
+                            <button
+                                type="button"
+                                @click="activeGoldGvz && applyGoldToCalculator({ ivPercent: activeGoldGvz.gvz_raw, label: 'GVZ ' + activeGoldGvz.gvz_formatted + '%' })"
+                                :disabled="!activeGoldGvz"
+                                class="ui-button ui-button--secondary w-full text-xs"
+                            >Pakai GVZ ke Kalkulator</button>
+                        </div>
+                    </article>
+
+                    <article class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <h3 class="text-sm font-bold text-slate-900">Daily Open XAU/USD</h3>
+                            <span x-cloak x-show="goldHistory.open_stale" class="rounded border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">Tersimpan</span>
+                        </div>
+                        <template x-if="activeGoldOpen">
+                            <div>
+                                <p class="font-mono text-2xl font-bold tabular-nums text-slate-900">
+                                    <span x-text="activeGoldOpen.daily_open_formatted"></span>
+                                    <span class="font-sans text-xs font-medium text-slate-500">USD/oz</span>
+                                </p>
+                                <p class="mt-1 text-xs text-slate-600">
+                                    Candle: <strong x-text="activeGoldOpen.open_at_display || activeGoldOpen.date_display"></strong>
+                                </p>
+                            </div>
+                        </template>
+                        <template x-if="!activeGoldOpen">
+                            <p class="text-sm text-slate-600">Daily open belum tercatat untuk tanggal ini. Riwayat tersimpan setiap kali data OANDA berhasil diambil.</p>
+                        </template>
+                        <div class="pt-1">
+                            <button
+                                type="button"
+                                @click="activeGoldOpen && applyGoldToCalculator({ spot: activeGoldOpen.daily_open_raw, label: 'Daily Open ' + activeGoldOpen.daily_open_formatted })"
+                                :disabled="!activeGoldOpen"
+                                class="ui-button ui-button--secondary w-full text-xs"
+                            >Pakai Daily Open ke Kalkulator</button>
+                        </div>
+                    </article>
+
+                    <article class="flex flex-col justify-between rounded-2xl border border-teal-200 bg-teal-50/50 p-4 space-y-3">
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-900">Terapkan Setup XAU/USD</h3>
+                            <p class="mt-1 text-xs leading-relaxed text-slate-600">
+                                Tanggal aktif: <span class="font-mono font-semibold text-slate-900" x-text="goldHistory.selected_date || '—'"></span>
+                            </p>
+                            <p class="mt-2 text-xs leading-relaxed text-slate-600">
+                                Mengisi simbol <span class="font-mono font-semibold">XAU/USD</span>, Anchor dari Daily Open, dan IV dari GVZ sekaligus.
+                            </p>
+                        </div>
+                        <button
+                            type="button"
+                            @click="activeGoldGvz && activeGoldOpen && applyGoldToCalculator({ spot: activeGoldOpen.daily_open_raw, ivPercent: activeGoldGvz.gvz_raw, label: 'Daily Open & GVZ (' + (goldHistory.selected_date || 'Terbaru') + ')' })"
+                            :disabled="!activeGoldGvz || !activeGoldOpen"
+                            class="ui-button ui-button--primary w-full text-xs"
+                        >Pakai Keduanya ke Kalkulator</button>
+                    </article>
+                </div>
+
+                {{-- COLLAPSIBLE HISTORY TABLE WITH DATE RANGE FILTER --}}
+                <div x-cloak x-show="goldHistoryOpen" class="space-y-4 border-t border-slate-100 pt-4">
+                    <form @submit.prevent="fetchGoldHistory()" class="grid grid-cols-1 gap-3 md:grid-cols-12 md:items-end">
+                        <div class="md:col-span-3">
+                            <label for="em-gold-from" class="block text-xs font-semibold text-slate-700">Dari tanggal</label>
+                            <input id="em-gold-from" type="date" x-model="goldFrom" class="form-input mt-1 w-full font-mono text-sm">
+                        </div>
+                        <div class="md:col-span-3">
+                            <label for="em-gold-to" class="block text-xs font-semibold text-slate-700">Sampai tanggal</label>
+                            <input id="em-gold-to" type="date" x-model="goldTo" class="form-input mt-1 w-full font-mono text-sm">
+                        </div>
+                        <div class="md:col-span-4">
+                            <label for="em-gold-only-open" class="inline-flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700">
+                                <input id="em-gold-only-open" type="checkbox" x-model="goldOnlyOpen" @change="fetchGoldHistory()" class="h-4 w-4 rounded border-slate-300 text-teal-700 focus:ring-teal-600">
+                                <span>Hanya tanggal dengan Daily Open</span>
+                            </label>
+                        </div>
+                        <div class="flex flex-wrap gap-2 md:col-span-2 md:justify-end">
+                            <button type="submit" :disabled="loadingGoldHistory" class="ui-button ui-button--primary text-xs">Filter</button>
+                            <button type="button" @click="resetGoldDateFilters()" :disabled="loadingGoldHistory" class="ui-button ui-button--secondary text-xs">Reset</button>
+                        </div>
+                    </form>
+
+                    <div x-cloak x-show="loadingGoldHistory" class="rounded-xl border border-slate-200 bg-slate-50 p-4 text-center text-xs text-slate-600">
+                        Memuat riwayat GVZ dan Daily Open...
+                    </div>
+
+                    <div x-cloak x-show="!loadingGoldHistory && (!goldHistory.records || goldHistory.records.length === 0)" class="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center text-sm text-slate-600">
+                        Tidak ada riwayat pada rentang tanggal ini.
+                    </div>
+
+                    <div x-cloak x-show="!loadingGoldHistory && goldHistory.records && goldHistory.records.length > 0" class="overflow-hidden rounded-2xl border border-slate-200">
+                        <div class="max-h-80 overflow-auto" tabindex="0" role="region" aria-label="Riwayat harian GVZ dan Daily Open XAU/USD">
+                            <table class="w-full border-collapse text-left text-sm">
+                                <thead class="sticky top-0 border-b border-slate-200 bg-slate-50 text-xs text-slate-600">
+                                    <tr>
+                                        <th scope="col" class="whitespace-nowrap px-4 py-3 font-semibold">Tanggal</th>
+                                        <th scope="col" class="whitespace-nowrap px-4 py-3 font-semibold">GVZ (%)</th>
+                                        <th scope="col" class="whitespace-nowrap px-4 py-3 font-semibold">Daily Open XAU/USD</th>
+                                        <th scope="col" class="whitespace-nowrap px-4 py-3 font-semibold">Waktu Candle</th>
+                                        <th scope="col" class="whitespace-nowrap px-4 py-3 text-right font-semibold">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100 bg-white">
+                                    <template x-for="row in goldHistory.records" :key="row.date">
+                                        <tr :class="goldHistory.selected_date === row.date ? 'bg-teal-50/70' : 'hover:bg-slate-50'">
+                                            <th scope="row" class="whitespace-nowrap px-4 py-2.5 font-mono text-xs font-semibold text-slate-900">
+                                                <span x-text="row.date"></span>
+                                                <span class="ml-1 font-sans font-normal text-slate-500" x-text="'(' + row.date_display + ')'"></span>
+                                            </th>
+                                            <td class="whitespace-nowrap px-4 py-2.5 font-mono text-sm font-bold text-slate-900" x-text="row.gvz_formatted ? row.gvz_formatted + '%' : '—'"></td>
+                                            <td class="whitespace-nowrap px-4 py-2.5 font-mono text-sm font-bold text-slate-900" x-text="row.daily_open_formatted || '—'"></td>
+                                            <td class="whitespace-nowrap px-4 py-2.5 text-xs text-slate-600" x-text="row.open_at_display || '—'"></td>
+                                            <td class="whitespace-nowrap px-4 py-2 text-right">
+                                                <div class="inline-flex gap-2">
+                                                    <button type="button" @click="selectGoldDate(row.date)" class="ui-button ui-button--secondary min-h-11 px-3 py-1.5 text-xs">Pilih</button>
+                                                    <button
+                                                        type="button"
+                                                        @click="applyGoldToCalculator({ spot: row.daily_open_raw, ivPercent: row.gvz_raw, label: row.date_display })"
+                                                        :disabled="!row.gvz_raw && !row.daily_open_raw"
+                                                        class="ui-button ui-button--primary min-h-11 px-3 py-1.5 text-xs"
+                                                    >Pakai</button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
             <div class="calculator-layout expected-move-layout">
                 <div class="min-w-0 space-y-6">
                     <section aria-labelledby="parameters-heading" class="workspace-panel">

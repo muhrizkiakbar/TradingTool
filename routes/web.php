@@ -40,6 +40,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/trading-tool/volatility/calculate', [VolatilityController::class, 'calculate'])->name('trading-tool.volatility.calculate');
 
     Route::get('/trading-tool/expected-move', [ExpectedMoveController::class, 'index'])->name('trading-tool.expected-move.index');
+    Route::get('/trading-tool/expected-move/gold-history', [ExpectedMoveController::class, 'goldHistory'])->name('trading-tool.expected-move.gold-history');
     Route::get('/trading-tool/expected-move/snapshots', [ExpectedMoveSnapshotController::class, 'index'])->name('trading-tool.expected-move.snapshots.index');
     Route::post('/trading-tool/expected-move/snapshots', [ExpectedMoveSnapshotController::class, 'store'])->name('trading-tool.expected-move.snapshots.store');
     Route::get('/trading-tool/expected-move/snapshots/{snapshot}', [ExpectedMoveSnapshotController::class, 'show'])->name('trading-tool.expected-move.snapshots.show');

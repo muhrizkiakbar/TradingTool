@@ -235,8 +235,29 @@ export default function expectedMoveCalculator() {
         marketBiases: defaultMarketBiases,
         savedSnapshots: [],
         totalSavedCount: 0,
-        routes: { snapshotsIndex: '', snapshotsStore: '' },
+        routes: { snapshotsIndex: '', snapshotsStore: '', goldHistory: '' },
         todayDate: '',
+
+        goldHistory: {
+            timezone: 'Asia/Makassar',
+            selected_date: '',
+            filters: { date: '', from: '', to: '', only_open: false },
+            gvz_stale: false,
+            open_stale: false,
+            selected: null,
+            nearest_gvz: null,
+            latest: null,
+            records: [],
+            total_records: 0,
+            date_bounds: { min: null, max: null },
+        },
+        goldDate: '',
+        goldFrom: '',
+        goldTo: '',
+        goldOnlyOpen: false,
+        goldHistoryOpen: false,
+        loadingGoldHistory: false,
+        goldHistoryError: '',
 
         searchQuery: '',
         filterBias: 'all',
@@ -288,6 +309,9 @@ export default function expectedMoveCalculator() {
             if (bootstrap.todayDate) {
                 this.todayDate = bootstrap.todayDate;
                 this.saveForm.session_date = bootstrap.todayDate;
+            }
+            if (bootstrap.goldHistory) {
+                this.applyGoldHistoryPayload(bootstrap.goldHistory);
             }
             if (bootstrap.preloaded) {
                 this.applyParameters(bootstrap.preloaded);
@@ -647,6 +671,114 @@ export default function expectedMoveCalculator() {
                     && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
                 target?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
             }
+        },
+
+        get activeGoldGvz() {
+            const selected = this.goldHistory.selected;
+            if (selected?.gvz_raw) {
+                return { ...selected, isNearestFallback: false };
+            }
+            const nearest = this.goldHistory.nearest_gvz;
+            if (nearest?.gvz_raw) {
+                return { ...nearest, isNearestFallback: true };
+            }
+            if (!this.goldHistory.filters?.date && this.goldHistory.latest?.gvz_raw) {
+                return {
+                    gvz_formatted: this.goldHistory.latest.gvz_formatted,
+                    gvz_raw: this.goldHistory.latest.gvz_raw,
+                    date_display: this.goldHistory.latest.gvz_as_of_display,
+                    isNearestFallback: false,
+                };
+            }
+            return null;
+        },
+
+        get activeGoldOpen() {
+            const selected = this.goldHistory.selected;
+            if (selected?.daily_open_raw) {
+                return selected;
+            }
+            if (!this.goldHistory.filters?.date && this.goldHistory.latest?.daily_open_raw) {
+                return {
+                    daily_open_formatted: this.goldHistory.latest.daily_open_formatted,
+                    daily_open_raw: this.goldHistory.latest.daily_open_raw,
+                    open_at_display: this.goldHistory.latest.open_at_display,
+                    date_display: this.goldHistory.selected_date,
+                };
+            }
+            return null;
+        },
+
+        applyGoldHistoryPayload(payload) {
+            this.goldHistory = payload;
+            this.goldDate = payload.filters?.date || payload.selected_date || '';
+            this.goldFrom = payload.filters?.from || '';
+            this.goldTo = payload.filters?.to || '';
+            this.goldOnlyOpen = Boolean(payload.filters?.only_open);
+        },
+
+        async fetchGoldHistory(overrides = {}) {
+            if (!this.routes.goldHistory) return false;
+
+            const date = overrides.date !== undefined ? overrides.date : this.goldDate;
+            const from = overrides.from !== undefined ? overrides.from : this.goldFrom;
+            const to = overrides.to !== undefined ? overrides.to : this.goldTo;
+            const onlyOpen = overrides.onlyOpen !== undefined ? overrides.onlyOpen : this.goldOnlyOpen;
+
+            this.loadingGoldHistory = true;
+            this.goldHistoryError = '';
+
+            try {
+                const params = new URLSearchParams();
+                if (date) params.set('date', date);
+                if (from) params.set('from', from);
+                if (to) params.set('to', to);
+                if (onlyOpen) params.set('only_open', '1');
+
+                const query = params.toString();
+                const url = query ? `${this.routes.goldHistory}?${query}` : this.routes.goldHistory;
+                const response = await fetch(url, { headers: { Accept: 'application/json' } });
+
+                if (!response.ok) {
+                    throw new Error('Failed to load gold history');
+                }
+
+                const data = await response.json();
+                this.applyGoldHistoryPayload(data);
+                return true;
+            } catch {
+                this.goldHistoryError = 'Gagal memuat riwayat GVZ dan Daily Open. Coba beberapa saat lagi.';
+                return false;
+            } finally {
+                this.loadingGoldHistory = false;
+            }
+        },
+
+        selectGoldDate(dateStr) {
+            this.goldDate = dateStr || '';
+            return this.fetchGoldHistory({ date: this.goldDate });
+        },
+
+        resetGoldDateFilters() {
+            this.goldDate = '';
+            this.goldFrom = '';
+            this.goldTo = '';
+            this.goldOnlyOpen = false;
+            return this.fetchGoldHistory({ date: '', from: '', to: '', onlyOpen: false });
+        },
+
+        applyGoldToCalculator({ spot = null, ivPercent = null, label = '' } = {}) {
+            this.symbol = 'XAU/USD';
+            this.saveForm.symbol = 'XAU/USD';
+            this.lastSyncedSymbol = 'XAU/USD';
+            this.decimals = 2;
+            if (spot !== null && spot !== undefined && spot !== '') {
+                this.spot = String(spot);
+            }
+            if (ivPercent !== null && ivPercent !== undefined && ivPercent !== '') {
+                this.ivPercent = String(ivPercent);
+            }
+            this.notify(label ? `Diterapkan ke kalkulator: ${label}` : 'Data XAU/USD diterapkan ke kalkulator.');
         },
 
         confirmDeleteSnapshot(snapshot) {
